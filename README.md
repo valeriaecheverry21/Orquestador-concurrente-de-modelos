@@ -361,28 +361,33 @@ Precision@5 tiene un techo con este corpus: un runbook es un único chunk, así 
 
 ### Resultados
 
-Ejecución con `python evaluate.py --local` (mismo chunking, mismo golden set, embeddings `multilingual-e5-small` en memoria):
+Ejecución real con `python evaluate.py` contra el índice serverless `manual-atlas` (namespace `manual-atlas-v1`, 17 chunks, embeddings `multilingual-e5-large` de Pinecone, dimensión 1024):
 
 ```
  #  tipo       esperado                        P@k máx           lexico        vectorial          hibrido
                                                           R@k  P@k  pos    R@k  P@k  pos    R@k  P@k  pos
  1  directa    03_gestion_de_incidentes.md        0.60     ✓  0.60    1     ✓  0.60    1     ✓  0.60    1
- 2  directa    02_despliegue_y_ci.md              0.60     ✓  0.40    1     ✓  0.60    1     ✓  0.60    1
+ 2  directa    02_despliegue_y_ci.md              0.60     ✓  0.40    1     ✓  0.40    1     ✓  0.60    1
  3  parafrasis 04_seguridad_y_credenciales.md     0.40     ✓  0.40    1     ✓  0.20    1     ✓  0.40    1
- 4  directa    01_arquitectura_atlas.md           0.60     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
+ 4  directa    01_arquitectura_atlas.md           0.60     ✓  0.20    1     ✓  0.40    1     ✓  0.20    1
  5  codigo     RB-ATL-102                         0.60     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
- 6  codigo     RB-ATL-104                         0.60     ✓  0.40    1     ✓  0.40    1     ✓  0.40    1
+ 6  codigo     RB-ATL-104                         0.60     ✓  0.40    1     ✓  0.60    1     ✓  0.60    1
  7  parafrasis RB-ATL-103                         0.20     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
- 8  codigo     RB-ATL-101                         0.20     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
+ 8  codigo     RB-ATL-101                         0.20     ✓  0.20    1     ✗  0.00    -     ✓  0.20    2
 
   modo        Recall@5  Precision@5    MRR
   lexico          1.00         0.33   1.00
-  vectorial       1.00         0.33   1.00
-  hibrido         1.00         0.35   1.00
+  vectorial       0.88         0.33   0.88
+  hibrido         1.00         0.38   0.94
 
   Precision@5 máxima alcanzable con este corpus: 0.47
+  Híbrido: el documento correcto aparece en el top-5 en 8/8 preguntas.
 ```
 
-Lectura: los tres modos encuentran el documento correcto en primer lugar en las 8 preguntas (Recall@5 = MRR = 1). La diferencia está en la precisión: el híbrido iguala al mejor de los dos recuperadores en cada pregunta (la 2 la gana el vectorial, la 3 el léxico) y queda en 0,35 sobre un máximo posible de 0,47. Con un corpus de 16 chunks las 8 preguntas resultan fáciles para todos los modos; la ventaja del híbrido debería notarse más a medida que el corpus crece y aparecen chunks parecidos entre sí.
+Lectura:
 
-Para obtener los números contra Pinecone, ejecuta `python evaluate.py` después de la ingesta (pueden variar algo según el modelo de embeddings elegido).
+- **Recall@5**: el híbrido encuentra el documento correcto en las 8 preguntas. La búsqueda vectorial sola falla la pregunta 8 (un código de alerta, `RB-ATL-101`): los embeddings no distinguen bien identificadores técnicos casi iguales entre runbooks. BM25 lo encuentra por coincidencia exacta y la fusión lo rescata (posición 2). Ese es justo el caso para el que se agrega la búsqueda léxica.
+- **Precision@5**: el híbrido obtiene 0,38 sobre un máximo posible de 0,47, por encima de cada recuperador por separado (0,33). Gana en las preguntas 2 y 6, donde combina los chunks buenos de ambos.
+- **MRR**: el híbrido queda en 0,94 porque en la pregunta 8 el documento correcto aparece segundo y no primero.
+
+Con `python evaluate.py --local` (vectores en memoria con `multilingual-e5-small`, sin Pinecone) los tres modos logran Recall@5 = 1 y el híbrido queda en Precision@5 = 0,35. Los números cambian algo según el modelo de embeddings.

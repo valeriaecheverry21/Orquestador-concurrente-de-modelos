@@ -254,3 +254,135 @@ print(r.respuesta, [ref.id for ref in r.referencias])
 | Pregunta trampa | ¿Qué proveedor de SMS usa atlas-notify para enviar los mensajes a los clientes? | "No lo sé…", `encontrada=false`, sin referencias. El manual dice que atlas-notify envía SMS, pero nunca nombra al proveedor, así que una respuesta concreta sería una alucinación |
 
 El script imprime ambas respuestas en JSON y una lista de verificaciones `[OK]` / `[FALLO]`.
+
+---
+
+# Pre-entrega 4: Sistema RAG escalable en la nube con Pinecone
+
+Módulo de recuperación que lleva el RAG de la pre-entrega 3 a un índice **Pinecone Serverless** y lo combina con búsqueda léxica **BM25** en un recuperador híbrido. Incluye la evaluación con un golden set (Precision@5 y Recall@5).
+
+| Archivo | Contenido |
+|---|---|
+| `pinecone_config.py` | Variables de entorno, perfil de embeddings (modelo, dimensión, tamaño de chunk) y `get_embeddings()` compartido entre ingesta y consulta |
+| `setup_pinecone.py` | Verifica si el índice existe y, si no, lo crea en modo Serverless; valida dimensión y métrica |
+| `ingesta_pinecone.py` | Carga (`.md`, `.json`, `.pdf`), chunking con `RecursiveCharacterTextSplitter`, embeddings y upsert con metadatos |
+| `rag_system.py` | Clase `RAGSystem`: `EnsembleRetriever` = `BM25Retriever` + `PineconeVectorStore`, top-5 |
+| `evaluate.py` | Precision@k, Recall@k y MRR sobre `golden_set.json`, comparando léxico / vectorial / híbrido |
+| `golden_set.json` | 8 preguntas con su `documento_id_esperado` |
+| `data/runbooks_atlas.json` | 6 runbooks operativos (códigos de alerta, comandos): el caso donde BM25 aporta |
+| `tests/test_rag_system.py` | Pruebas sin red (Pinecone y embeddings simulados) |
+
+## Replicar el índice paso a paso
+
+1. **Cuenta y clave**: crea una cuenta gratuita en https://app.pinecone.io y copia una API key (el plan *Starter* alcanza: el índice ocupa 16–17 vectores).
+2. **Variables de entorno** en `.env` (plantilla en `.env.example`):
+
+   | Variable | Obligatoria | Descripción |
+   |---|---|---|
+   | `PINECONE_API_KEY` | Sí | Clave de Pinecone |
+   | `INDEX_NAME` | No (`manual-atlas`) | Nombre del índice |
+   | `OPENAI_API_KEY` | Para usar `text-embedding-3-small` | Si falta, se usan los embeddings hospedados de Pinecone |
+   | `EMBEDDING_PROVIDER` | No (`auto`) | `openai`, `pinecone`, `local` o `auto` |
+   | `PINECONE_NAMESPACE` | No (`manual-atlas-v1`) | Namespace donde se guardan los chunks |
+   | `PINECONE_CLOUD` / `PINECONE_REGION` | No (`aws` / `us-east-1`) | Ubicación del índice serverless |
+
+3. **Instalar y ejecutar**:
+
+   ```bash
+   pip install -r requirements.txt
+   python setup_pinecone.py            # crea el índice serverless si no existe (idempotente)
+   python ingesta_pinecone.py          # chunking + embeddings + upsert (también verifica/crea el índice)
+   python rag_system.py "¿Qué hago si salta la alerta ATL-GW-429?"
+   python evaluate.py                  # reporte de métricas en consola
+   ```
+
+   Otras opciones: `python ingesta_pinecone.py --dry-run` muestra los chunks y sus metadatos sin llamar a ninguna API; `--rebuild` vacía el namespace antes de subir; `python setup_pinecone.py --recreate` borra y recrea el índice (necesario si se cambia a un modelo de otra dimensión); `python evaluate.py --local` evalúa sin Pinecone (vectores en memoria con el modelo local de la pre-entrega 3).
+
+4. **Pruebas sin red**: `python -m unittest tests.test_rag_system -v`.
+
+## Embeddings y dimensión del índice
+
+| `EMBEDDING_PROVIDER` | Modelo | Dimensión | Chunk / overlap |
+|---|---|---|---|
+| `openai` (por defecto si hay `OPENAI_API_KEY`) | `text-embedding-3-small` | **1536** | 600 / 80 tokens (tiktoken `cl100k_base`) |
+| `pinecone` (por defecto si no la hay) | `multilingual-e5-large` vía Pinecone Inference | 1024 | 480 / 60 tokens (tokenizador XLM-R) |
+| `local` | `intfloat/multilingual-e5-small` | 384 | 480 / 60 tokens |
+
+La dimensión del índice **sale del perfil del modelo**, nunca se escribe a mano. Para evitar el *mismatch de dimensiones*: `setup_pinecone.py` compara la dimensión del índice con la del modelo **antes** de generar embeddings y se detiene con un mensaje claro; además cada vector guarda `embedding_model` en su metadata y `RAGSystem` se niega a consultar un namespace indexado con otro modelo. Los modelos E5 admiten 512 tokens, por eso su chunk es de 480 (así no se trunca nada al vectorizar).
+
+## Ingesta: esquema de metadatos
+
+El texto original del chunk se guarda **dentro de la metadata** (`text`), así una búsqueda devuelve el contenido sin consultar otra base de datos. Cada vector:
+
+```json
+{
+  "id": "RB-ATL-102#0",
+  "values": [0.012, -0.034, "..."],
+  "metadata": {
+    "text": "Errores 429 en atlas-gateway\nCódigo de alerta: ATL-GW-429\n...",
+    "doc_id": "RB-ATL-102", "fuente": "runbooks_atlas.json", "tipo": "json",
+    "pagina": 1, "seccion": "Errores 429 en atlas-gateway",
+    "categoria": "operaciones", "etiquetas": ["atlas-gateway", "rate-limit", "http-429", "api-publica"],
+    "chunk": 0, "n_tokens": 202, "embedding_model": "text-embedding-3-small"
+  }
+}
+```
+
+- **Ids deterministas** (`<doc_id>#<n>`): reingestar sobrescribe en lugar de duplicar, y los chunks que ya no existen (documento acortado o borrado) se eliminan.
+- **Namespace** (`manual-atlas-v1`): aísla este dataset de cualquier otro en el mismo índice (otra versión del manual, otro cliente...). Todas las operaciones (upsert, query, list, fetch, delete) van al namespace.
+- **Chunking**: `RecursiveCharacterTextSplitter` con separadores de Markdown (corta primero por títulos y luego por párrafos), con el tamaño medido en tokens del modelo. Con OpenAI, los capítulos del manual (~1.100–1.200 tokens) quedan en 2–3 chunks de ~550 tokens; los runbooks (~200–280 tokens) en uno.
+- **Metadatos avanzados**: `pagina` (en PDFs es la página real), `seccion` (el título vigente donde empieza el chunk), `categoria` y `etiquetas` permiten filtrar: `rag.buscar("...", categoria="seguridad")` aplica `{"categoria": {"$eq": "seguridad"}}` en Pinecone y el mismo filtro en BM25.
+- La ingesta espera a que `describe_index_stats` refleje todos los vectores (Pinecone serverless es eventualmente consistente), así `evaluate.py` puede correr justo después.
+
+## Recuperador híbrido (`RAGSystem`)
+
+```python
+from rag_system import RAGSystem
+
+rag = RAGSystem.desde_pinecone()                  # k=5, pesos (0.5 léxico, 0.5 vectorial)
+docs = rag.buscar("¿Qué hago si salta la alerta ATL-GW-429?")
+docs = await rag.abuscar("...")                   # versión asíncrona
+docs = rag.buscar("...", modo="vectorial")        # "lexico" | "vectorial" | "hibrido"
+```
+
+- `EnsembleRetriever([BM25Retriever, PineconeVectorStore.as_retriever()], weights=[0.5, 0.5])`. Cada uno aporta 10 candidatos y la fusión **Reciprocal Rank Fusion** (`peso / (60 + posición)`) decide el top-5.
+- **El corpus de BM25 se descarga de Pinecone** (`index.list` + `index.fetch`, el texto viene en la metadata): Pinecone es la única fuente de verdad y los dos recuperadores ven exactamente los mismos chunks.
+- **Tokenizador de BM25** propio: minúsculas, sin tildes, sin palabras vacías, y conserva los identificadores técnicos completos (`atl-gw-429`, `scans.v2.dlq`) además de sus partes, para que "gateway" encuentre `atlas-gateway`. Con el `split()` por defecto, "ATL-GW-429?" no coincidiría con "ATL-GW-429".
+
+## Evaluación (`evaluate.py`)
+
+`golden_set.json` tiene 8 preguntas con formato `{"pregunta": "...", "documento_id_esperado": "..."}` (opcionalmente `documentos_relevantes` y `tipo`): 3 directas, 2 paráfrasis (sin las palabras del documento: "recorridos" en vez de "rutas", "código al celular" en vez de "SMS") y 3 con códigos o comandos (`ATL-GW-429`, `vault-agent-init`, `scans.v2.dlq`).
+
+- **Recall@5**: 1 si el documento esperado está entre los 5 chunks recuperados.
+- **Precision@5**: fracción de los 5 chunks que pertenecen al documento esperado (o a uno de `documentos_relevantes`).
+- **MRR**: 1 / posición del primer chunk correcto.
+
+Precision@5 tiene un techo con este corpus: un runbook es un único chunk, así que si es lo único útil, la precisión máxima es 1/5 = 0,20. El reporte muestra ese techo para interpretar el número.
+
+### Resultados
+
+Ejecución con `python evaluate.py --local` (mismo chunking, mismo golden set, embeddings `multilingual-e5-small` en memoria):
+
+```
+ #  tipo       esperado                        P@k máx           lexico        vectorial          hibrido
+                                                          R@k  P@k  pos    R@k  P@k  pos    R@k  P@k  pos
+ 1  directa    03_gestion_de_incidentes.md        0.60     ✓  0.60    1     ✓  0.60    1     ✓  0.60    1
+ 2  directa    02_despliegue_y_ci.md              0.60     ✓  0.40    1     ✓  0.60    1     ✓  0.60    1
+ 3  parafrasis 04_seguridad_y_credenciales.md     0.40     ✓  0.40    1     ✓  0.20    1     ✓  0.40    1
+ 4  directa    01_arquitectura_atlas.md           0.60     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
+ 5  codigo     RB-ATL-102                         0.60     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
+ 6  codigo     RB-ATL-104                         0.60     ✓  0.40    1     ✓  0.40    1     ✓  0.40    1
+ 7  parafrasis RB-ATL-103                         0.20     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
+ 8  codigo     RB-ATL-101                         0.20     ✓  0.20    1     ✓  0.20    1     ✓  0.20    1
+
+  modo        Recall@5  Precision@5    MRR
+  lexico          1.00         0.33   1.00
+  vectorial       1.00         0.33   1.00
+  hibrido         1.00         0.35   1.00
+
+  Precision@5 máxima alcanzable con este corpus: 0.47
+```
+
+Lectura: los tres modos encuentran el documento correcto en primer lugar en las 8 preguntas (Recall@5 = MRR = 1). La diferencia está en la precisión: el híbrido iguala al mejor de los dos recuperadores en cada pregunta (la 2 la gana el vectorial, la 3 el léxico) y queda en 0,35 sobre un máximo posible de 0,47. Con un corpus de 16 chunks las 8 preguntas resultan fáciles para todos los modos; la ventaja del híbrido debería notarse más a medida que el corpus crece y aparecen chunks parecidos entre sí.
+
+Para obtener los números contra Pinecone, ejecuta `python evaluate.py` después de la ingesta (pueden variar algo según el modelo de embeddings elegido).

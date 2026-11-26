@@ -1,0 +1,60 @@
+{
+  "coleccion": "Runbooks operativos de Atlas",
+  "descripcion": "Procedimientos de respuesta para las alertas más frecuentes de la plataforma Atlas (empresa ficticia Cordillera Logística). Complementan el manual técnico.",
+  "runbooks": [
+    {
+      "id": "RB-ATL-101",
+      "titulo": "Retraso del consumidor de atlas-tracking en Kafka",
+      "codigo_alerta": "ATL-KAFKA-LAG",
+      "servicio": "atlas-tracking",
+      "categoria": "operaciones",
+      "etiquetas": ["kafka", "atlas-tracking", "consumer-lag", "scans.v2"],
+      "contenido": "La alerta ATL-KAFKA-LAG se dispara cuando el grupo de consumidores tracking-main acumula más de 50.000 mensajes sin procesar en el tópico scans.v2 durante más de 5 minutos. Mientras dure el retraso, el estado de los paquetes deja de estar fresco y se pone en riesgo el SLO de frescura de 60 segundos. Pasos: 1) Revisar en Grafana el panel 'Atlas / Servicios / atlas-tracking' para ver si el retraso afecta a todas las particiones o solo a algunas. 2) Si afecta a pocas particiones, buscar un paquete con eventos malformados que bloquee la partición; el evento problemático se mueve al tópico scans.v2.dlq con el comando atlasctl dlq move. 3) Si afecta a todas, escalar horizontalmente atlas-tracking hasta un máximo de 24 réplicas, una por partición; más réplicas no aportan nada. 4) Si el retraso supera los 15 minutos, declarar un incidente SEV2."
+    },
+    {
+      "id": "RB-ATL-102",
+      "titulo": "Errores 429 en atlas-gateway",
+      "codigo_alerta": "ATL-GW-429",
+      "servicio": "atlas-gateway",
+      "categoria": "operaciones",
+      "etiquetas": ["atlas-gateway", "rate-limit", "http-429", "api-publica"],
+      "contenido": "La alerta ATL-GW-429 se activa cuando más del 5 % de las respuestas de atlas-gateway en 10 minutos son HTTP 429 (Too Many Requests). Normalmente indica que un cliente corporativo superó su límite de tasa. Pasos: 1) Identificar el client_id con más rechazos en el panel de atlas-gateway. 2) Confirmar con el equipo de atención al cliente si el cliente avisó de una carga extraordinaria, como una campaña de ventas. 3) Un aumento temporal del límite solo puede aprobarlo el equipo de plataforma y dura como máximo 72 horas; los aumentos permanentes siguen el proceso de ticket descrito en el manual de seguridad. 4) Nunca desactivar el limitador de tasa de forma global."
+    },
+    {
+      "id": "RB-ATL-103",
+      "titulo": "Fallo del lote nocturno de atlas-routes",
+      "codigo_alerta": "ATL-ROUTES-BATCH-FAILED",
+      "servicio": "atlas-routes",
+      "categoria": "operaciones",
+      "etiquetas": ["atlas-routes", "batch", "cronjob", "rutas-de-reparto"],
+      "contenido": "La alerta ATL-ROUTES-BATCH-FAILED indica que el cálculo diario de rutas de reparto no terminó. El proceso arranca a las 04:30 y debe terminar antes de las 06:00, cuando los repartidores empiezan a descargar sus rutas en la aplicación móvil. Pasos: 1) Revisar los logs del CronJob atlas-routes-daily en Kubernetes. 2) Si el fallo fue por falta de memoria (OOMKilled), relanzar el trabajo con el perfil de recursos 'grande' mediante atlasctl routes rerun --profile grande. 3) Si a las 05:45 el cálculo todavía no terminó, activar el plan de contingencia: se reutilizan las rutas del día anterior para los repartidores sin cambios de asignación y se avisa a los jefes de centro de distribución. 4) Un fallo que obliga a usar el plan de contingencia se clasifica como SEV2."
+    },
+    {
+      "id": "RB-ATL-104",
+      "titulo": "El sidecar de Vault no entrega los secretos",
+      "codigo_alerta": "ATL-VAULT-INIT",
+      "servicio": "todos",
+      "categoria": "seguridad",
+      "etiquetas": ["vault", "secretos", "kubernetes", "sidecar", "crashloopbackoff"],
+      "contenido": "La alerta ATL-VAULT-INIT aparece cuando un pod queda en estado Init o CrashLoopBackOff porque el sidecar de HashiCorp Vault no pudo inyectar los secretos. Las causas más comunes son un rol de Kubernetes mal configurado en Vault o un secreto rotado cuya nueva versión todavía no se publicó. Pasos: 1) Ejecutar kubectl logs con el contenedor vault-agent-init para ver el error exacto. 2) Si el error es 'permission denied', revisar la política del rol del servicio en el repositorio atlas-vault-policies. 3) Nunca copiar el secreto a mano en una variable de entorno ni en un ConfigMap para destrabar el despliegue: eso viola la norma de secretos y obliga a abrir un incidente de seguridad. 4) Mientras se corrige, revertir el despliegue a la versión anterior, que sigue funcionando con los secretos ya montados."
+    },
+    {
+      "id": "RB-ATL-105",
+      "titulo": "Certificado TLS interno a punto de vencer",
+      "codigo_alerta": "ATL-CERT-EXPIRY",
+      "servicio": "todos",
+      "categoria": "seguridad",
+      "etiquetas": ["tls", "mtls", "certificados", "cert-manager"],
+      "contenido": "La alerta ATL-CERT-EXPIRY se dispara cuando a un certificado TLS interno le quedan menos de 10 días de validez. Como la renovación automática ocurre cuando quedan 15 días, esta alerta significa que la renovación automática falló. Si el certificado vence, la comunicación mTLS entre servicios se corta y el impacto equivale a un SEV1. Pasos: 1) Revisar el estado del recurso Certificate en cert-manager y los eventos del Issuer interno. 2) Forzar la renovación con cmctl renew. 3) Verificar que los pods hayan recargado el certificado nuevo; atlas-ingest y atlas-gateway necesitan un reinicio ordenado (rollout restart) para tomarlo."
+    },
+    {
+      "id": "RB-ATL-106",
+      "titulo": "Caché de Redis con datos desactualizados",
+      "codigo_alerta": "ATL-CACHE-STALE",
+      "servicio": "atlas-tracking",
+      "categoria": "operaciones",
+      "etiquetas": ["redis", "cache", "postgresql", "consistencia"],
+      "contenido": "La alerta ATL-CACHE-STALE se activa cuando la verificación de consistencia encuentra más de un 1 % de diferencias entre el estado de los paquetes en Redis y en PostgreSQL. La verificación toma una muestra de 1.000 paquetes cada 10 minutos. Pasos: 1) Recordar que PostgreSQL es la fuente de verdad: ante la duda, siempre se corrige Redis, nunca la base de datos. 2) Invalidar las claves afectadas con atlasctl cache purge --prefix pkg:. 3) Si las diferencias reaparecen, revisar si atlas-tracking está escribiendo en la caché antes de confirmar la transacción en PostgreSQL. 4) Como último recurso se puede vaciar la caché completa: el TTL es corto y el sistema se recupera solo, pero la carga sobre la réplica de lectura sube durante unos minutos."
+    }
+  ]
+}

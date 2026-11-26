@@ -1,0 +1,44 @@
+[
+  {
+    "pregunta": "¿En cuánto tiempo hay que reconocer una alerta SEV1?",
+    "documento_id_esperado": "03_gestion_de_incidentes.md",
+    "tipo": "directa"
+  },
+  {
+    "pregunta": "¿Qué porcentaje del tráfico recibe la nueva versión al comienzo del despliegue canario?",
+    "documento_id_esperado": "02_despliegue_y_ci.md",
+    "tipo": "directa"
+  },
+  {
+    "pregunta": "¿Puedo usar un código que me llega al celular como segundo factor para iniciar sesión?",
+    "documento_id_esperado": "04_seguridad_y_credenciales.md",
+    "tipo": "parafrasis"
+  },
+  {
+    "pregunta": "¿Cuántas particiones tiene el tópico de escaneos y qué clave de partición usa?",
+    "documento_id_esperado": "01_arquitectura_atlas.md",
+    "tipo": "directa"
+  },
+  {
+    "pregunta": "¿Qué hago si salta la alerta ATL-GW-429?",
+    "documento_id_esperado": "RB-ATL-102",
+    "documentos_relevantes": ["04_seguridad_y_credenciales.md"],
+    "tipo": "codigo"
+  },
+  {
+    "pregunta": "Un pod quedó en CrashLoopBackOff porque vault-agent-init no inyecta los secretos",
+    "documento_id_esperado": "RB-ATL-104",
+    "documentos_relevantes": ["04_seguridad_y_credenciales.md"],
+    "tipo": "codigo"
+  },
+  {
+    "pregunta": "Esta madrugada no se generaron los recorridos de los repartidores, ¿qué alternativa hay?",
+    "documento_id_esperado": "RB-ATL-103",
+    "tipo": "parafrasis"
+  },
+  {
+    "pregunta": "¿Con qué comando muevo un evento malformado a scans.v2.dlq?",
+    "documento_id_esperado": "RB-ATL-101",
+    "tipo": "codigo"
+  }
+]

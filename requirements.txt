@@ -13,3 +13,11 @@ langchain-chroma>=1.1
 langchain-text-splitters>=1.1
 langchain-huggingface>=1.2
 sentence-transformers>=6.3
+# Pre-entrega 4: RAG escalable con Pinecone
+pinecone>=7.3
+langchain-pinecone>=0.2.13
+langchain-community>=0.4.2
+langchain-classic>=1.1
+rank-bm25>=0.2.2
+tiktoken>=0.14
+pypdf>=7.1

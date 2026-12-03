@@ -1,0 +1,44 @@
+{
+  "descripcion": "Base de datos simulada de clientes y pedidos de Cordillera Logística (empresa ficticia). La usan las herramientas del agente de la Pre-entrega 5.",
+  "clientes": [
+    {"cliente_id": 101, "nombre": "Distribuidora Andina", "ciudad": "Mendoza", "segmento": "mayorista"},
+    {"cliente_id": 102, "nombre": "Ferretería Los Andes", "ciudad": "San Juan", "segmento": "minorista"},
+    {"cliente_id": 103, "nombre": "Ferretería Los Andes Sur", "ciudad": "San Rafael", "segmento": "minorista"},
+    {"cliente_id": 104, "nombre": "Farmacia del Valle", "ciudad": "Neuquén", "segmento": "salud"},
+    {"cliente_id": 105, "nombre": "Panadería Arcoíris", "ciudad": "Córdoba", "segmento": "alimentos"},
+    {"cliente_id": 106, "nombre": "Vinos Cuyanos SA", "ciudad": "Mendoza", "segmento": "mayorista"}
+  ],
+  "pedidos": [
+    {"pedido_id": "PED-2041", "cliente_id": 101, "fecha": "2026-08-14", "estado": "entregado", "envio": "ATL-TRK-88120",
+     "items": [{"producto": "Pallet de cajas corrugadas", "cantidad": 4, "precio_unitario": 3200}]},
+    {"pedido_id": "PED-2077", "cliente_id": 101, "fecha": "2026-09-30", "estado": "entregado", "envio": "ATL-TRK-90455",
+     "items": [{"producto": "Film stretch 50 cm", "cantidad": 20, "precio_unitario": 450},
+               {"producto": "Esquineros de cartón", "cantidad": 100, "precio_unitario": 35}]},
+    {"pedido_id": "PED-2119", "cliente_id": 101, "fecha": "2026-11-21", "estado": "en_transito", "envio": "ATL-TRK-93311",
+     "items": [{"producto": "Pallet de cajas corrugadas", "cantidad": 6, "precio_unitario": 3350}]},
+    {"pedido_id": "PED-2102", "cliente_id": 101, "fecha": "2026-10-28", "estado": "cancelado", "envio": null,
+     "items": [{"producto": "Cinta de embalar", "cantidad": 48, "precio_unitario": 120}]},
+
+    {"pedido_id": "PED-1987", "cliente_id": 102, "fecha": "2026-06-03", "estado": "entregado", "envio": "ATL-TRK-84002",
+     "items": [{"producto": "Tornillos autoperforantes (caja x500)", "cantidad": 5, "precio_unitario": 900}]},
+    {"pedido_id": "PED-2033", "cliente_id": 102, "fecha": "2026-08-02", "estado": "entregado", "envio": "ATL-TRK-87710",
+     "items": [{"producto": "Taladro percutor 750 W", "cantidad": 1, "precio_unitario": 6000}]},
+    {"pedido_id": "PED-2098", "cliente_id": 102, "fecha": "2026-10-19", "estado": "demorado", "envio": "ATL-TRK-91876",
+     "items": [{"producto": "Juego de llaves combinadas", "cantidad": 2, "precio_unitario": 1500},
+               {"producto": "Guantes de trabajo (par)", "cantidad": 8, "precio_unitario": 125}]},
+
+    {"pedido_id": "PED-2050", "cliente_id": 103, "fecha": "2026-09-05", "estado": "entregado", "envio": "ATL-TRK-88901",
+     "items": [{"producto": "Pintura látex 20 L", "cantidad": 3, "precio_unitario": 7800}]},
+    {"pedido_id": "PED-2125", "cliente_id": 103, "fecha": "2026-11-25", "estado": "preparando", "envio": null,
+     "items": [{"producto": "Rodillo antigota", "cantidad": 12, "precio_unitario": 650}]},
+
+    {"pedido_id": "PED-2010", "cliente_id": 104, "fecha": "2026-07-11", "estado": "entregado", "envio": "ATL-TRK-86021",
+     "items": [{"producto": "Conservadora térmica 40 L", "cantidad": 10, "precio_unitario": 2100}]},
+
+    {"pedido_id": "PED-2088", "cliente_id": 106, "fecha": "2026-10-08", "estado": "entregado", "envio": "ATL-TRK-91002",
+     "items": [{"producto": "Caja para 6 botellas", "cantidad": 300, "precio_unitario": 95}]},
+    {"pedido_id": "PED-2131", "cliente_id": 106, "fecha": "2026-11-29", "estado": "en_transito", "envio": "ATL-TRK-93980",
+     "items": [{"producto": "Caja para 6 botellas", "cantidad": 500, "precio_unitario": 95},
+               {"producto": "Separadores de cartón", "cantidad": 500, "precio_unitario": 18}]}
+  ]
+}

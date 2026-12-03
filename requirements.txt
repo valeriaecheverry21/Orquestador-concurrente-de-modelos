@@ -21,3 +21,7 @@ langchain-classic>=1.1
 rank-bm25>=0.2.2
 tiktoken>=0.14
 pypdf>=7.1
+# Pre-entrega 5: agente ReAct con LangGraph y memoria persistente
+langgraph>=1.2
+langgraph-checkpoint-sqlite>=3.1
+aiosqlite>=0.22

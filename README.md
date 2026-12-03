@@ -391,3 +391,82 @@ Lectura:
 - **MRR**: el híbrido queda en 0,94 porque en la pregunta 8 el documento correcto aparece segundo y no primero.
 
 Con `python evaluate.py --local` (vectores en memoria con `multilingual-e5-small`, sin Pinecone) los tres modos logran Recall@5 = 1 y el híbrido queda en Precision@5 = 0,35. Los números cambian algo según el modelo de embeddings.
+
+---
+
+# Pre-entrega 5: Agente de razonamiento cíclico con memoria persistente
+
+Agente ReAct hecho con **LangGraph**. Consulta una base de pedidos simulada de Cordillera Logística y los runbooks de Atlas. El propio LLM decide qué herramienta llamar, encadena varias llamadas cuando las necesita, reintenta ante errores, pide aclaraciones si algo es ambiguo y recuerda la conversación por `thread_id` gracias a un checkpointer **SQLite**.
+
+| Archivo | Contenido |
+|---|---|
+| `herramientas.py` | 4 herramientas `@tool` asíncronas con docstrings detallados + simulador de fallas |
+| `agente.py` | `AgentState(MessagesState)`, `StateGraph`, `ToolNode`, `tools_condition`, `AsyncSqliteSaver`, `recursion_limit` |
+| `run_agent.py` | `demo` (escenario que genera la traza) y `chat` (conversación interactiva por `thread_id`) |
+| `datos_agente/pedidos_atlas.json` | Base de datos simulada: 6 clientes y 12 pedidos |
+| `trazas/traza_react.json` / `.log` | Traza ReAct de una ejecución real |
+| `tests/test_agente.py` | 12 pruebas sin red (LLM guionado, herramientas y checkpointer reales) |
+
+## Levantar el entorno
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Linux / macOS: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env          # Linux / macOS: cp .env.example .env  → completar OPENAI_API_KEY o ANTHROPIC_API_KEY
+```
+
+```bash
+python run_agent.py demo                         # escenario completo → trazas/traza_react.{json,log}
+python run_agent.py --provider openai demo       # forzar proveedor (por defecto LLM_PROVIDER de .env)
+python run_agent.py chat --thread mi-sesion      # chat; cerrá y volvé a abrir con el mismo --thread: recuerda todo
+python -m unittest tests.test_agente -v          # pruebas sin API key
+```
+
+Variables opcionales: `AGENTE_DB` (ruta del archivo SQLite, por defecto `checkpoints.sqlite`, ignorado por git) y `AGENTE_FALLAS_SIMULADAS` (p. ej. `detalle_pedido`: esa herramienta falla una vez con timeout, para ver el reintento).
+
+## El grafo
+
+```
+START ──> agente ──tools_condition──> herramientas
+            ^  └──────(sin tool_calls)──> END     │
+            └─────────────────────────────────────┘
+```
+
+- **Estado**: `AgentState` hereda de `MessagesState`. Su campo `messages` usa el reducer `add_messages`, así que cada nodo devuelve solo los mensajes nuevos y LangGraph los agrega al historial. Además, `pasos_modelo` cuenta las llamadas al LLM.
+- **Nodo `agente`**: `model.bind_tools(HERRAMIENTAS)`. El LLM decide entre llamar a una herramienta y responder, sin ningún `if/else` de ruteo escrito a mano.
+- **Nodo `herramientas`**: `ToolNode(..., handle_tool_errors=True)`. Si una herramienta lanza una excepción, el error vuelve al modelo como `ToolMessage(status="error")` y el ciclo sigue.
+- **Arista condicional**: `tools_condition` va a `herramientas` si el último `AIMessage` tiene `tool_calls`, y a `END` si no.
+- **Persistencia**: `AsyncSqliteSaver` (la versión asíncrona de `SqliteSaver`, del paquete `langgraph-checkpoint-sqlite`) guarda un checkpoint después de cada paso, indexado por `thread_id`. Como vive en un archivo, la memoria sobrevive al reinicio del proceso.
+
+## Herramientas (`@tool`)
+
+| Herramienta | Simula | Cuándo la elige el modelo (según el docstring) |
+|---|---|---|
+| `buscar_cliente(nombre)` | `SELECT` por nombre, sin distinguir mayúsculas ni tildes | El usuario nombra un cliente; devuelve coincidencias o, si no hay, `sugerencias` por similitud (errores de tipeo) |
+| `buscar_pedidos(cliente_id, estado?)` | Agregación de pedidos de un cliente | Cantidad, total (sin cancelados), lista ordenada; el último es el más reciente |
+| `detalle_pedido(pedido_id)` | Lectura de un pedido | Productos, envío, estado de un pedido puntual |
+| `consultar_runbook(consulta)` | Búsqueda técnica en `data/runbooks_atlas.json` | Alertas y problemas de Atlas, no datos de clientes |
+
+Cada docstring explica cuándo usar la herramienta, el formato de los argumentos, qué devuelve y **qué hacer ante cada tipo de resultado** (ambiguo → preguntar; sugerencia única → reintentar; timeout → reintentar; id inexistente → verificar con otra herramienta).
+
+## Cómo se cumplen los criterios
+
+| Criterio | Implementación |
+|---|---|
+| Autonomía | `bind_tools` + `tools_condition`: el LLM elige herramienta y argumentos. En el turno 1 de la traza encadena `buscar_cliente` → `buscar_pedidos` por su cuenta. |
+| Ciclo de retorno | Los errores vuelven como `ToolMessage` de error (`handle_tool_errors=True`) y la arista `herramientas → agente` cierra el ciclo. En la traza, `detalle_pedido` falla con un timeout simulado y el agente reintenta. Un nombre con error de tipeo y dos candidatos lo lleva a pedir aclaración. |
+| Resiliencia de estado | `AsyncSqliteSaver` + `thread_id`. El turno 5 se ejecuta con una conexión SQLite **nueva** y el agente recuerda los turnos anteriores. Un `thread_id` distinto no ve esa conversación. |
+| Código limpio | Python 3.12, type hints, todo asíncrono (`ainvoke`/`astream`, herramientas `async def`, checkpointer `aiosqlite`). |
+| Bucles infinitos | `recursion_limit=10` en cada invocación (`config_hilo`). Si se alcanza, `cerrar_turno_cortado` responde los `tool_calls` pendientes con un `ToolMessage` de cancelación, para que el hilo siga siendo válido en el turno siguiente. |
+| Estado sucio | El estado guardado conserva todo, pero el nodo `agente` le envía al LLM solo los últimos ~6.000 tokens (`trim_messages`, `start_on="human"`, sin separar un `tool_call` de su resultado). |
+
+## Pruebas (`tests/test_agente.py`)
+
+Sin red y sin API key: el LLM es un `BaseChatModel` guionado, y las herramientas, el grafo y el checkpointer son los reales.
+
+- Multi-paso: el modelo llama a `buscar_cliente` y `buscar_pedidos`, y el `ToolNode` ejecuta las dos.
+- Reintento: la primera llamada falla, el modelo ve el `ToolMessage` de error y reintenta con éxito.
+- Persistencia: se cierra la conexión, se abre otra sobre el mismo archivo y el hilo `hilo-a` conserva sus 6 mensajes; `hilo-b` empieza vacío.
+- `recursion_limit`: un modelo que pide herramientas sin parar se corta, y el hilo queda sin `tool_calls` huérfanos.
+- Recorte de contexto y datos de las herramientas (el cliente 102 tiene 3 pedidos por $14.500, como en la consigna).

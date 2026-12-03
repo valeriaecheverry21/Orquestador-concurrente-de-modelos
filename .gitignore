@@ -4,3 +4,6 @@ __pycache__/
 .env
 vectorstore/
 resultados*.json
+
+# Pre-entrega 5: checkpoints del agente
+checkpoints.sqlite*

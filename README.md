@@ -522,3 +522,162 @@ Invoke-RestMethod -Method Post "http://127.0.0.1:8001/tasks/B2/start?monto=2500"
 # reiniciar la API y aprobar o rechazar
 Invoke-RestMethod -Method Post http://127.0.0.1:8001/tasks/B2/approve -ContentType application/json -Body '{"aprobado": false}'
 ```
+
+---
+
+# Pre-entrega 6: Orquestador multi-agente especializado
+
+Un **Supervisor** recibe una consulta que necesita dos dominios (conseguir datos y procesarlos), delega en
+dos especialistas, valida sus aportes con una rúbrica y, cuando la tarea está completa, pasa a una fase
+de **síntesis** que redacta la respuesta final.
+
+| Archivo | Contenido |
+|---|---|
+| `state.py` | `OrquestadorState(MessagesState)`: estado compartido con `contribuciones`, `decisiones`, `next_agent`, `pasos`, `task_completed` |
+| `agents/research_agent.py` | **Investigador**: agente ReAct (`create_react_agent`) con herramientas de consulta: base de pedidos, runbooks y Pinecone |
+| `agents/analyst_agent.py` | **Analista**: agente ReAct con herramientas de cómputo: `calcular` (AST seguro), `estadisticas`, `porcentaje`, `validar_pedidos` (esquema Pydantic) |
+| `agents/supervisor.py` | **Supervisor**: prompt con rúbrica, salida estructurada (`DecisionLLM`) y topes de parada en código |
+| `graph.py` | `StateGraph` principal, nodo de síntesis, arista condicional `enrutar` y CLI |
+| `demo_orquestador.ipynb` | Notebook ejecutado que muestra el flujo de delegación paso a paso (con sus salidas) |
+| `docs/` | Diagrama (`grafo.png`, `grafo.mmd`) y la salida de una corrida por consola (`corrida_demo.txt`, `corrida_demo.json`) |
+| `tests/test_orquestador.py` | Pruebas sin red: flujo completo, contexto acotado, refinamiento, topes y herramientas del analista |
+
+## El grafo
+
+![Grafo del orquestador](docs/grafo.png)
+
+```mermaid
+graph TD;
+	__start__([__start__]):::first
+	supervisor(supervisor)
+	investigador(investigador)
+	analista(analista)
+	sintesis(sintesis)
+	__end__([__end__]):::last
+	__start__ --> supervisor;
+	analista --> supervisor;
+	investigador --> supervisor;
+	supervisor -.-> analista;
+	supervisor -.-> investigador;
+	supervisor -.-> sintesis;
+	sintesis --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+```
+
+Generado con `graph.get_graph().draw_mermaid()` / `draw_mermaid_png()` (`python graph.py --diagrama`).
+Las flechas punteadas son la arista condicional del supervisor: `enrutar(state) -> Literal["investigador",
+"analista", "sintesis"]`. LangGraph toma los destinos posibles de ese `Literal`. Los especialistas siempre
+vuelven al supervisor y la síntesis va a `END`.
+
+## Cómo ejecutarlo
+
+```powershell
+.venv\Scripts\pip install -r requirements.txt
+$env:EMBEDDING_PROVIDER = "pinecone"     # el índice manual-atlas tiene embeddings de Pinecone (1024)
+.venv\Scripts\python graph.py --provider gemini                        # consulta de demo
+.venv\Scripts\python graph.py --provider gemini "¿Qué pedidos demorados hay y qué dice el runbook?"
+.venv\Scripts\python graph.py --diagrama                               # regenera docs/grafo.*
+.venv\Scripts\python -m pytest tests/test_orquestador.py               # pruebas sin red
+```
+
+Sin `PINECONE_API_KEY`, el investigador trabaja igual con las fuentes locales (base de pedidos y runbooks).
+La consola muestra cada paso a medida que termina: la decisión del supervisor (destino, rúbrica, razón e
+instrucción), el aporte de cada especialista con las herramientas que usó y la respuesta final.
+
+## Por qué una topología jerárquica (supervisor + especialistas)
+
+- **El problema tiene fases con dependencia**: primero hay que conseguir los datos, después calcular y al
+  final redactar. Un supervisor central que vuelve a evaluar después de cada aporte permite ese orden y
+  también volver atrás (pedir un refinamiento) cuando un aporte no alcanza. En una red de agentes que se
+  derivan entre sí (topología *network*), esa decisión quedaría repartida y sería más difícil de cortar.
+- **Herramientas acotadas por rol**: el investigador solo lee fuentes y no calcula. El analista solo
+  calcula y valida, y no ve las fuentes. Así cada prompt es corto y cada agente elige entre pocas
+  herramientas. Además, el analista nunca inventa un dato que el investigador no trajo.
+- **Un único punto de control**: la condición de parada, la rúbrica y los topes viven en un solo nodo.
+  Así es fácil auditarlos y probarlos. A diferencia de `equipo.py` (Pre-entrega 5, especialistas como
+  herramientas del supervisor), acá el ruteo es un `StateGraph` explícito con aristas condicionales, así
+  que cada paso queda registrado en el estado.
+
+## Estado compartido (`state.py`)
+
+| Campo | Reducer | Para qué |
+|---|---|---|
+| `messages` | `add_messages` (heredado) | Consulta del usuario, aporte de cada especialista (`AIMessage` con `name=agente`) y respuesta final (`name="sintesis"`) |
+| `contribuciones` | `operator.add` | `{agente, iteracion, instruccion, resultado, herramientas, ok}`: quién aportó qué, en qué vuelta y con qué herramientas |
+| `decisiones` | `operator.add` | Bitácora del supervisor: destino, instrucción, razón, rúbrica y si la decisión fue forzada por un tope |
+| `advertencias` | `operator.add` | Problemas que la síntesis tiene que informar (rúbrica incompleta, tope alcanzado, LLM caído) |
+| `next_agent`, `instruccion_actual` | reemplazo | Última decisión del supervisor: la lee la arista condicional y el especialista |
+| `pasos`, `task_completed` | reemplazo | Contador para la condición de parada y bandera de fin |
+
+Como `contribuciones` usa un reducer de suma, un refinamiento **no pisa** el aporte anterior: los dos
+quedan registrados (`investigador #1`, `investigador #2`) y `ultimo_aporte()` elige el más reciente.
+
+## Contexto acotado (evitar la contaminación de contexto)
+
+Ningún agente recibe el historial completo:
+
+- **Investigador**: solo la instrucción del supervisor. Si es un refinamiento, también su propio aporte anterior.
+- **Analista**: la instrucción y el **último** aporte del investigador (texto final, sin los ToolMessages).
+  Si es un refinamiento, también su aporte anterior.
+- **Supervisor**: la consulta, un resumen de los aportes (instrucción, herramientas y resultado) y el
+  presupuesto restante. No ve las llamadas a herramientas.
+- **Síntesis**: la consulta, el último aporte de cada especialista y las advertencias.
+
+Por eso las instrucciones del supervisor tienen que ser autocontenidas, y el prompt se lo exige. El test
+`test_contexto_acotado_de_los_especialistas` verifica que la consulta original no llega a los especialistas.
+
+## Validación y condición de parada (sin "supervisor infinito")
+
+1. **Rúbrica en el prompt del supervisor**: antes de cada decisión completa `datos_completos`,
+   `calculos_verificados` y `sin_contradicciones`. Solo puede elegir `FINISH` si las tres son verdaderas, y
+   el prompt prohíbe pedir refinamientos "por las dudas".
+2. **Salida estructurada**: `DecisionLLM.siguiente` es un `Literal["investigador", "analista", "FINISH"]`.
+   El LLM no puede devolver un nodo que no existe. `FINISH` se mapea a `sintesis`.
+3. **Topes en código**, que no dependen del LLM:
+   - `MAX_ITERACIONES = 2` por especialista (un aporte y un refinamiento). Si el supervisor pide una
+     tercera intervención, se fuerza la síntesis y la tarea pendiente queda como advertencia.
+   - `MAX_PASOS = 6` decisiones del supervisor y `recursion_limit` en el grafo y en cada agente ReAct.
+4. **Fallas**: si el supervisor no puede decidir (p. ej. 503 del proveedor, después de 3 intentos), si un
+   especialista no termina o si la síntesis falla, el flujo no se cae. Cierra con lo disponible y lo informa.
+
+## Conflictos entre agentes
+
+- **Roles sin solapamiento**: solo el investigador produce datos y solo el analista produce números
+  derivados. No puede haber dos versiones del mismo dato generadas por agentes distintos.
+- **El analista valida antes de calcular** (`validar_pedidos`). Si los datos faltan o no cumplen el
+  esquema, responde `FALTAN DATOS:` o `CONFLICTO:` en vez de completar. La rúbrica del supervisor marca
+  `sin_contradicciones = false` y deriva al investigador con el problema concreto.
+- **Gana la versión más reciente**: un refinamiento reemplaza al aporte anterior del mismo agente
+  (`ultimo_aporte`), pero los dos quedan en `contribuciones` para auditar.
+- **La síntesis no arbitra**: usa los números del analista y los datos del investigador tal cual. Si
+  quedó algo sin resolver, lo informa en vez de elegir una versión.
+
+## Demo del flujo de delegación
+
+`demo_orquestador.ipynb` (ya ejecutado, con salidas) corre la consulta de demo con Gemini y Pinecone:
+
+> Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados, cuál es el monto
+> promedio por pedido y qué porcentaje del total representa su pedido más grande? Si tiene pedidos
+> demorados, ¿qué indica el runbook de Atlas para un envío demorado?
+
+| Paso | Supervisor → | Rúbrica (datos / cálculos / sin contradicciones) | Especialista y herramientas |
+|---|---|---|---|
+| 1 | investigador | ✘ / ✘ / ✔ | `buscar_cliente`, `buscar_manual`, `buscar_pedidos` |
+| 2 | analista | ✔ / ✘ / ✔ | `validar_pedidos`, `estadisticas`, `porcentaje` |
+| 3 | investigador (refinamiento: buscar mejor el runbook) | ✔ / ✔ / ✔ | `buscar_manual` |
+| 4 | sintesis → END | ✔ / ✔ / ✔ | — |
+
+Resultado: $45.400 en pedidos no cancelados, un promedio de $15.133,33 y el pedido más grande (PED-2119,
+$20.100) es el 44,27 % del total. Coincide con la base: PED-2102 ($5.760) está cancelado y no se cuenta.
+No hay un runbook específico de "envío demorado", así que el investigador lo dice y trae el más cercano
+(RB-ATL-101, `ATL-KAFKA-LAG`). La síntesis aclara que no hay datos para saber si el pedido en tránsito
+está demorado.
+
+En el paso 3 el LLM marcó las tres condiciones de la rúbrica como verdaderas y aun así pidió un
+refinamiento. Esa decisión no es coherente con la regla "las tres en ✔ → FINISH", y el tope de 2
+intervenciones por especialista es lo que acota ese tipo de desvío.
+
+Para volver a ejecutar el notebook: abrilo en VS Code o Jupyter con el kernel de `.venv`, o corré
+`jupyter nbconvert --execute` si lo tenés instalado.

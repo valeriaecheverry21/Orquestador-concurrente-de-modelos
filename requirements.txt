@@ -32,3 +32,6 @@ opentelemetry-exporter-otlp-proto-http>=1.45
 # API con cola y estado en Redis
 redis>=8.2
 langgraph-checkpoint-redis>=0.7
+# Pre-entrega 6: ejecutar el notebook de demo (demo_orquestador.ipynb)
+ipykernel>=7.4
+nbclient>=0.11

@@ -1,0 +1,130 @@
+CONSULTA: Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados, cuál es el monto promedio por pedido y qué porcentaje del total representa su pedido más grande? Si tiene pedidos demorados, ¿qué indica el runbook de Atlas para un envío demorado?
+
+[supervisor #1] → investigador
+  rúbrica: datos_completos=✘ calculos_verificados=✘ sin_contradicciones=✔
+  razón: Se necesitan los datos de las fuentes antes de realizar cualquier cálculo.
+  instrucción: Busca en la base de datos todos los pedidos del cliente Distribuidora Andina (indicando estado, monto y si están demorados) y busca en el runbook de Atlas las instrucciones para envíos demorados.
+
+[investigador #1] herramientas: buscar_cliente, consultar_runbook, buscar_pedidos, consultar_runbook, buscar_manual
+Se encontró la información del cliente Distribuidora Andina (ID: 101) con sus 4 pedidos, detallando estados y montos. No se encontraron runbooks específicos con la frase "envíos demorados", pero se consultaron los runbooks técnicos de la plataforma Atlas.
+
+```json
+{
+  "cliente_id": 101,
+  "cliente": "Distribuidora Andina",
+  "pedidos_totales": 4,
+  "monto_total_valido": 45400,
+  "pedidos_cancelados": 1,
+  "detalle_pedidos": [
+    {
+      "pedido_id": "PED-2041",
+      "fecha": "2026-08-14",
+      "estado": "entregado",
+      "total": 12800
+    },
+    {
+      "pedido_id": "PED-2077",
+      "fecha": "2026-09-30",
+      "estado": "entregado",
+      "total": 12500
+    },
+    {
+      "pedido_id": "PED-2102",
+      "fecha": "2026-10-28",
+      "estado": "cancelado",
+      "total": 5760
+    },
+    {
+      "pedido_id": "PED-2119",
+      "fecha": "2026-11-21",
+      "estado": "en_transito",
+      "total": 20100
+    }
+  ]
+}
+```
+
+[supervisor #2] → analista
+  rúbrica: datos_completos=✔ calculos_verificados=✘ sin_contradicciones=✔
+  razón: Los datos están completos y es necesario que el analista realice los cálculos requeridos por la consulta.
+  instrucción: Calcula para el cliente Distribuidora Andina la suma de sus pedidos no cancelados, el monto promedio por pedido de los no cancelados, y qué porcentaje del total suman sus pedidos no cancelados representa su pedido más grande entre los no cancelados.
+
+[analista #1] herramientas: validar_pedidos, estadisticas, porcentaje
+Para el cliente **Distribuidora Andina**, analizando sus pedidos no cancelados (PED-2041, PED-2077 y PED-2119; excluyendo PED-2102 que está cancelado):
+
+* **Suma de pedidos no cancelados:** **$45.400** (obtenida sumando los totales de $12.800 + $12.500 + $20.100).
+* **Monto promedio por pedido no cancelado:** **$15.133,33** (obtenido dividiendo la suma total de $45.400 entre los 3 pedidos no cancelados).
+* **Porcentaje del pedido más grande:** **44,27%** (el pedido más grande es PED-2119 con $20.100, que representa el 44,27% del total de $45.400).
+
+[supervisor #3] → investigador
+  rúbrica: datos_completos=✘ calculos_verificados=✔ sin_contradicciones=✔
+  razón: El investigador aún no aportó los datos del runbook requeridos en la consulta inicial.
+  instrucción: Busca nuevamente en el runbook de Atlas el procedimiento o las instrucciones para envíos demorados para responder la segunda parte de la consulta.
+
+[investigador #2] herramientas: consultar_runbook, buscar_manual, consultar_runbook
+Se recopilaron los datos del cliente Distribuidora Andina (ID: 101) junto con el detalle de sus 4 pedidos. No existen runbooks específicos bajo la denominación exacta "envíos demorados", pero los runbooks operativos de la plataforma Atlas abordan incidencias de procesamiento y retrasos generales en la trazabilidad (como `ATL-KAFKA-LAG`).
+
+```json
+{
+  "cliente_id": 101,
+  "cliente": "Distribuidora Andina",
+  "pedidos_totales": 4,
+  "monto_total_valido": 45400,
+  "pedidos_cancelados": 1,
+  "detalle_pedidos": [
+    {
+      "pedido_id": "PED-2041",
+      "fecha": "2026-08-14",
+      "estado": "entregado",
+      "total": 12800
+    },
+    {
+      "pedido_id": "PED-2077",
+      "fecha": "2026-09-30",
+      "estado": "entregado",
+      "total": 12500
+    },
+    {
+      "pedido_id": "PED-2102",
+      "fecha": "2026-10-28",
+      "estado": "cancelado",
+      "total": 5760
+    },
+    {
+      "pedido_id": "PED-2119",
+      "fecha": "2026-11-21",
+      "estado": "en_transito",
+      "total": 20100
+    }
+  ]
+}
+```
+
+**Procedimiento ante retrasos en la plataforma (Retraso del consumidor en Kafka):**
+Si el problema de demora se debe a un retraso en la actualización de estados por acumulación de mensajes en el sistema:
+1. Revisar en Grafana el panel del servicio `atlas-tracking` para identificar si el retraso afecta a todas las particiones del tópico o solo a algunas [RB-ATL-101].
+2. Si el problema se limita a particiones específicas, buscar posibles paquetes con eventos malformados que bloqueen el flujo y moverlos a la cola de mensajes muertos (DLQ) mediante el comando `atlasctl dlq move` [RB-ATL-101].
+3. Si el retraso es generalizado, escalar horizontalmente `atlas-tracking` hasta un máximo de 24 réplicas (una por partición) [RB-ATL-101].
+4. Si el retraso supera los 15 minutos, declarar un incidente SEV2 [RB-ATL-101].
+
+[supervisor #4] → sintesis
+  rúbrica: datos_completos=✔ calculos_verificados=✔ sin_contradicciones=✔
+  razón: Se completaron exitosamente todas las etapas de la consulta con los datos, cálculos y la guía del runbook.
+
+[sintesis]
+A continuación, el detalle de la consulta para el cliente Distribuidora Andina:
+
+* **Suma de pedidos no cancelados:** $45.400
+* **Monto promedio por pedido no cancelado:** $15.133,33
+* **Porcentaje del pedido más grande:** 44,27% (correspondiente al pedido PED-2119 por $20.100)
+
+**Sobre envíos demorados y los runbooks de Atlas:**
+No existen runbooks específicos bajo la denominación exacta "envíos demorados", pero los runbooks operativos de la plataforma Atlas abordan incidencias de procesamiento y retrasos generales en la trazabilidad (como `ATL-KAFKA-LAG`). Si el problema se debe a un retraso en la actualización de estados por acumulación de mensajes:
+1. Revisar en Grafana el panel del servicio `atlas-tracking` para identificar si el retraso afecta a todas las particiones del tópico o solo a algunas [RB-ATL-101].
+2. Si el problema se limita a particiones específicas, buscar posibles paquetes con eventos malformados que bloqueen el flujo y moverlos a la cola de mensajes muertos (DLQ) mediante el comando `atlasctl dlq move` [RB-ATL-101].
+3. Si el retraso es generalizado, escalar horizontalmente `atlas-tracking` hasta un máximo de 24 réplicas (una por partición) [RB-ATL-101].
+4. Si el retraso supera los 15 minutos, declarar un incidente SEV2 [RB-ATL-101].
+
+**Advertencias / Pendientes:**
+* No existen runbooks específicos bajo la denominación exacta "envíos demorados".
+

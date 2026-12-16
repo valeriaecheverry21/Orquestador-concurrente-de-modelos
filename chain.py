@@ -88,6 +88,10 @@ def build_model(provider: str | None = None, **overrides: Any) -> BaseChatModel:
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(temperature=0, **comunes)
+    if provider == "gemini":
+        from langchain_google_genai import ChatGoogleGenerativeAI
+
+        return ChatGoogleGenerativeAI(google_api_key=os.getenv("GEMINI_API_KEY"), **comunes)
     from langchain_anthropic import ChatAnthropic
 
     # Los modelos actuales de Claude rechazan `temperature`, así que no se envía.

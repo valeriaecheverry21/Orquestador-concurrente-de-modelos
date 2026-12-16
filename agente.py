@@ -64,7 +64,9 @@ class AgentState(MessagesState):
     pasos_modelo: int  # cuántas veces se llamó al LLM en este hilo (métrica simple)
 
 
-def _contexto(mensajes: Sequence[BaseMessage], max_tokens: int) -> list[BaseMessage]:
+def _contexto(
+    mensajes: Sequence[BaseMessage], max_tokens: int, system_prompt: str = SYSTEM_PROMPT
+) -> list[BaseMessage]:
     """Recorta el historial que se envía al LLM para que no crezca sin límite.
 
     Conserva los mensajes más recientes y empieza siempre en un mensaje del usuario, así nunca
@@ -78,7 +80,7 @@ def _contexto(mensajes: Sequence[BaseMessage], max_tokens: int) -> list[BaseMess
         start_on="human",
         allow_partial=False,
     )
-    return [SystemMessage(SYSTEM_PROMPT), *recortados]
+    return [SystemMessage(system_prompt), *recortados]
 
 
 def build_graph(
@@ -87,12 +89,15 @@ def build_graph(
     tools: Sequence[BaseTool] = HERRAMIENTAS,
     checkpointer: BaseCheckpointSaver | None = None,
     max_tokens_contexto: int = MAX_TOKENS_CONTEXTO,
+    system_prompt: str = SYSTEM_PROMPT,
 ) -> CompiledStateGraph:
     """Construye y compila el StateGraph del agente."""
     modelo_con_herramientas = model.bind_tools(list(tools))
 
     async def agente(state: AgentState) -> dict[str, Any]:
-        respuesta = await modelo_con_herramientas.ainvoke(_contexto(state["messages"], max_tokens_contexto))
+        respuesta = await modelo_con_herramientas.ainvoke(
+            _contexto(state["messages"], max_tokens_contexto, system_prompt)
+        )
         return {"messages": [respuesta], "pasos_modelo": state.get("pasos_modelo", 0) + 1}
 
     grafo = StateGraph(AgentState)

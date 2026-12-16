@@ -25,3 +25,10 @@ pypdf>=7.1
 langgraph>=1.2
 langgraph-checkpoint-sqlite>=3.1
 aiosqlite>=0.22
+# Observabilidad: trazas hacia Arize Phoenix (el servidor va en un entorno aparte, ver README)
+langchain-google-genai>=4.5
+openinference-instrumentation-langchain>=0.1.93
+opentelemetry-exporter-otlp-proto-http>=1.45
+# API con cola y estado en Redis
+redis>=8.2
+langgraph-checkpoint-redis>=0.7

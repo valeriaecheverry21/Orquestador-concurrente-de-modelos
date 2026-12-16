@@ -99,7 +99,7 @@ class SchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             ModelConfig(provider="openai", max_tokens=0)
         with self.assertRaises(ValidationError):
-            ModelConfig(provider="gemini")
+            ModelConfig(provider="proveedor-inexistente")
 
     def test_mensaje_vacio(self):
         with self.assertRaises(ValidationError):

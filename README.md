@@ -470,3 +470,55 @@ Sin red y sin API key: el LLM es un `BaseChatModel` guionado, y las herramientas
 - Persistencia: se cierra la conexión, se abre otra sobre el mismo archivo y el hilo `hilo-a` conserva sus 6 mensajes; `hilo-b` empieza vacío.
 - `recursion_limit`: un modelo que pide herramientas sin parar se corta, y el hilo queda sin `tool_calls` huérfanos.
 - Recorte de contexto y datos de las herramientas (el cliente 102 tiene 3 pedidos por $14.500, como en la consigna).
+
+## Observabilidad con Arize Phoenix
+
+Sistema multi-agente (supervisor + especialistas de operaciones y documentación) con trazas en Phoenix.
+
+| Archivo | Contenido |
+|---|---|
+| `equipo.py` | Supervisor y dos especialistas; reutiliza `agente.py`, `herramientas.py` y `rag_system.py` |
+| `observabilidad.py` | Instrumentación OpenInference: agentes, LLM, Pinecone y latencia de red por llamada HTTP |
+| `generar_trazas.py` | Limpia el proyecto en Phoenix y ejecuta 7 consultas, con fallos intencionales |
+| `analizar_trazas.py` | Calcula latencia, tokens y costo a partir de las trazas |
+
+El servidor va en un entorno aparte, porque sus dependencias son distintas de las del proyecto:
+
+```powershell
+python -m venv .venv-phoenix
+.venv-phoenix\Scripts\python -m pip install arize-phoenix
+.venv-phoenix\Scripts\python -m phoenix.server.main serve   # http://localhost:6006
+```
+
+Con `GEMINI_API_KEY` y `PINECONE_API_KEY` en el `.env`, en otra terminal:
+
+```powershell
+.venv\Scripts\python generar_trazas.py --pausa 15
+.venv\Scripts\python analizar_trazas.py
+```
+
+El índice de Pinecone usa `multilingual-e5-large`. Si el `.env` tiene `OPENAI_API_KEY`, agregar
+`EMBEDDING_PROVIDER=pinecone` para que `rag_system.py` y `evaluate.py` no usen los embeddings de OpenAI.
+
+## APIs con Redis: cola de tareas y aprobación humana
+
+Las dos leen `REDIS_URL` del `.env` (por defecto, `redis://127.0.0.1:6379`). `RedisSaver` necesita
+Redis 8 o superior, porque usa los módulos JSON y Search: `docker run -d -p 6379:6379 redis:8`.
+
+**`api_cola.py`** (puerto 8000): la API encola y un worker procesa.
+
+```powershell
+.venv\Scripts\python api_cola.py
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/process -ContentType application/json -Body '{"query": "hola"}'
+Invoke-RestMethod http://127.0.0.1:8000/status/<job_id>
+```
+
+**`api_aprobacion.py`** (puerto 8001): los reembolsos de más de 1000 esperan la decisión de una persona.
+
+```powershell
+$env:CHECKPOINTER = "redis"   # sin esta línea usa MemorySaver y pierde el estado al reiniciar
+.venv\Scripts\python api_aprobacion.py
+Invoke-RestMethod -Method Post "http://127.0.0.1:8001/tasks/B2/start?monto=2500"
+# reiniciar la API y aprobar o rechazar
+Invoke-RestMethod -Method Post http://127.0.0.1:8001/tasks/B2/approve -ContentType application/json -Body '{"aprobado": false}'
+```

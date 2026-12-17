@@ -1,0 +1,108 @@
+{
+  "resumen": {
+    "jobs": 5,
+    "trazas": 6,
+    "latencia_ms": {
+      "p50": 165177,
+      "p95": 238099,
+      "max": 238099
+    },
+    "costo_usd": {
+      "total": 0.033929,
+      "promedio_por_ejecucion": 0.006786
+    }
+  },
+  "por_job": {
+    "25a9c9a1-490f-4f21-83b1-177f24f3d674": {
+      "latencia_ms": 238099.289,
+      "costo_usd": 0.010436299999999999,
+      "entrada": 22771,
+      "salida": 1442,
+      "llamadas_llm": 12,
+      "ejecuciones": 1
+    },
+    "4bbbef0c-30b0-49b2-a13b-6e657684f302": {
+      "latencia_ms": 232038.498,
+      "costo_usd": 0.0063560000000000005,
+      "entrada": 12070,
+      "salida": 1094,
+      "llamadas_llm": 10,
+      "ejecuciones": 1
+    },
+    "7589b6b7-f3fc-4193-958e-bcb886e13297": {
+      "latencia_ms": 165176.749,
+      "costo_usd": 0.005854000000000001,
+      "entrada": 10130,
+      "salida": 1126,
+      "llamadas_llm": 9,
+      "ejecuciones": 1
+    },
+    "d7eb7da4-5e1c-41bc-94a6-20636cd3aa21": {
+      "latencia_ms": 111020.15,
+      "costo_usd": 0.0076053,
+      "entrada": 13676,
+      "salida": 1401,
+      "llamadas_llm": 10,
+      "ejecuciones": 2
+    },
+    "9cd1b2dd-32ba-4b20-8e86-5e4cc6b7d893": {
+      "latencia_ms": 93180.201,
+      "costo_usd": 0.0036775,
+      "entrada": 5325,
+      "salida": 832,
+      "llamadas_llm": 5,
+      "ejecuciones": 1
+    }
+  },
+  "por_nodo": {
+    "investigador": {
+      "tokens": 38887,
+      "costo_usd": 0.01642,
+      "veces": 6,
+      "latencia_media_ms": 69206,
+      "latencia_total_ms": 415233
+    },
+    "analista": {
+      "tokens": 13628,
+      "costo_usd": 0.006053,
+      "veces": 3,
+      "latencia_media_ms": 25661,
+      "latencia_total_ms": 76983
+    },
+    "supervisor": {
+      "tokens": 13529,
+      "costo_usd": 0.008525,
+      "veces": 14,
+      "latencia_media_ms": 19620,
+      "latencia_total_ms": 274678
+    },
+    "sintesis": {
+      "tokens": 3823,
+      "costo_usd": 0.002931,
+      "veces": 5,
+      "latencia_media_ms": 9646,
+      "latencia_total_ms": 48232
+    },
+    "ejecutar_accion": {
+      "tokens": 0,
+      "costo_usd": 0.0,
+      "veces": 1,
+      "latencia_media_ms": 325,
+      "latencia_total_ms": 325
+    },
+    "aprobacion_humana": {
+      "tokens": 0,
+      "costo_usd": 0.0,
+      "veces": 2,
+      "latencia_media_ms": 4,
+      "latencia_total_ms": 8
+    },
+    "clasificar": {
+      "tokens": 0,
+      "costo_usd": 0.0,
+      "veces": 5,
+      "latencia_media_ms": 0,
+      "latencia_total_ms": 0
+    }
+  }
+}

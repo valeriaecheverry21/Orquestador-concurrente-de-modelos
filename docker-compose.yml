@@ -1,0 +1,51 @@
+# docker compose up --build   →   API en http://localhost:8000/docs · Phoenix en http://localhost:6006
+#
+# - redis: Redis 8 trae los módulos JSON y Search que necesita AsyncRedisSaver (checkpoints de LangGraph).
+#   Los datos persisten en el volumen redis-data (AOF activado).
+# - api: solo encola y responde (APP_WORKERS_EN_API=false), así no compite con el grafo por la CPU.
+# - worker: proceso aparte que ejecuta el grafo (python -m app.worker). Se puede escalar:
+#   docker compose up --scale worker=3   (cada réplica usa su hostname como id de consumidor)
+services:
+  redis:
+    image: redis:8
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports: ["6006:6006"]
+    volumes: ["phoenix-data:/mnt/data"]
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      PHOENIX_URL: http://phoenix:6006
+      APP_WORKERS_EN_API: "false"
+    ports: ["8000:8000"]
+    depends_on:
+      redis: {condition: service_healthy}
+      phoenix: {condition: service_started}
+
+  worker:
+    build: .
+    command: ["python", "-m", "app.worker"]
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      PHOENIX_URL: http://phoenix:6006
+    depends_on:
+      redis: {condition: service_healthy}
+      phoenix: {condition: service_started}
+
+volumes:
+  redis-data:
+  phoenix-data:

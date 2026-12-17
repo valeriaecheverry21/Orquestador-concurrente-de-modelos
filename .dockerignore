@@ -1,0 +1,9 @@
+.venv/
+.venv-phoenix/
+phoenix_data/
+vectorstore/
+__pycache__/
+.env
+.git/
+screenshots/
+*.sqlite*

@@ -1,3 +1,5 @@
+> **Pre-entrega 7 (API de producción y monitoreo activo)**: ver la [sección al final](#pre-entrega-7-api-de-producción-y-monitoreo-activo) y la carpeta `app/`. El repositorio acumula las pre-entregas 1 a 7, cada una en su sección.
+
 # Unified Async LLM Client
 
 Cliente asíncrono en Python 3.12 que ofrece **una única interfaz** para OpenAI y Anthropic (Claude), con streaming, validación con Pydantic, reintentos y manejo controlado de errores.
@@ -681,3 +683,218 @@ intervenciones por especialista es lo que acota ese tipo de desvío.
 
 Para volver a ejecutar el notebook: abrilo en VS Code o Jupyter con el kernel de `.venv`, o corré
 `jupyter nbconvert --execute` si lo tenés instalado.
+
+---
+
+# Pre-entrega 7: API de producción y monitoreo activo
+
+API REST (FastAPI) que expone el orquestador multi-agente de la Pre-entrega 6. Recibe la consulta, la
+encola en Redis y devuelve un `job_id` al instante; un pool de workers ejecuta el grafo en segundo plano.
+El estado de los jobs y los checkpoints de LangGraph viven en Redis, cada ejecución se traza en Arize
+Phoenix y las tareas críticas se pausan hasta que una persona las aprueba.
+
+| Archivo | Contenido |
+|---|---|
+| `app/main.py` | FastAPI: `POST /tasks`, `GET /tasks/{id}`, `GET /tasks`, `GET /health` |
+| `app/graph.py` | El orquestador del M6 + `AsyncRedisSaver`, nodo `clasificar`, conteo de tokens por nodo y aristas al HITL |
+| `app/worker.py` | `JobStore` (estado y cola en Redis) y `Worker` (PENDING → RUNNING → WAITING_APPROVAL / DONE / FAILED) |
+| `app/hitl.py` | Detección de tareas críticas, nodo `aprobacion_humana` (`interrupt`), nodo `ejecutar_accion` y `POST /tasks/{id}/approve` |
+| `app/observability.py` | Init de Phoenix (OpenInference), span raíz por job con `session.id`, decorador `@trazar` |
+| `app/config.py` | Variables `APP_*` del `.env` |
+| `scripts/prueba_carga.py` | Las 5 peticiones concurrentes, con polling y aprobación de la tarea crítica |
+| `scripts/metricas_phoenix.py` | Lee de Phoenix las trazas de la corrida: p95, costo por ejecución y tokens por nodo |
+| `tests/test_api.py` | 14 pruebas sin red (fakeredis + LLM guionado) |
+| `docker-compose.yml`, `Dockerfile`, `requirements-api.txt` | Redis 8 + Phoenix + API + worker |
+| `screenshots/` | Capturas del dashboard de Phoenix |
+
+## Arquitectura
+
+```
+cliente ── POST /tasks ──> FastAPI ──(MULTI: HSET job + RPUSH)──> Redis  jobs:queue
+   │                         │                                        │ BLMOVE (cola confiable)
+   │◄── 202 {job_id} ────────┘                                        ▼
+   │                                                    worker 1..5 ── grafo.astream(thread_id=job_id)
+   │── GET /tasks/{id} (polling) ──> HGETALL job:{id}        │   checkpoints → Redis (AsyncRedisSaver)
+   │                                                         │   spans      → Phoenix (OTLP)
+   │── POST /tasks/{id}/approve ──> WATCH/MULTI: WAITING_APPROVAL → PENDING + mensaje "resume"
+```
+
+- **Endpoints que no bloquean**: solo hablan con Redis mediante `redis.asyncio`; ninguno ejecuta el grafo.
+  `POST /tasks` responde en milisegundos aunque haya 5 grafos corriendo. Lo único síncrono al arrancar
+  (conectar Pinecone) va en `asyncio.to_thread`.
+- **Workers**: N tareas de asyncio (`APP_WORKERS=5`) en el mismo proceso de la API o, con
+  `APP_WORKERS_EN_API=false`, en un proceso aparte (`python -m app.worker`, servicio `worker` del compose,
+  escalable con `--scale worker=3`).
+- **Cola confiable**: `BLMOVE jobs:queue → jobs:processing:{worker}` en una sola operación. El mensaje se
+  borra recién al terminar; si el proceso se cae, al reiniciar devuelve sus mensajes a la cola y el grafo
+  **retoma desde el último checkpoint de Redis** (`astream(None, thread_id)`), sin repetir lo ya hecho.
+- **Tope de llamadas al LLM** (`APP_LLM_RPM`): un único `InMemoryRateLimiter` (token bucket de LangChain,
+  asíncrono) compartido por todos los workers. Con el plan gratis de Gemini (15 llamadas por minuto por
+  modelo), la primera prueba de carga sin tope recibió 429 `RESOURCE_EXHAUSTED` en 3 de los 5 jobs (quedaron
+  en FAILED con el error, ver `trazas/carga_api_sin_tope_429.json`). Con `APP_LLM_RPM=12` los jobs esperan
+  su turno en lugar de fallar.
+- **Errores**: cualquier excepción en segundo plano, o superar `APP_JOB_TIMEOUT_S`, deja el job en
+  `FAILED` con `{"error": {"tipo", "mensaje"}}`. El cliente que hace polling siempre llega a un estado final.
+  Se puede probar con `{"consulta": "...", "simular_falla": true}`.
+
+### Estado en Redis
+
+| Clave | Tipo | Contenido |
+|---|---|---|
+| `job:{id}` | hash | `status`, `consulta`, `progreso` (último nodo terminado), `intentos`, fechas, `result` / `interrupt` / `error` |
+| `jobs:queue` / `jobs:processing:{worker}` | list | mensajes `start` y `resume` |
+| `jobs:index` | zset | ids por fecha (para `GET /tasks`) |
+| `checkpoint:*`, `checkpoint_write:*` | JSON | checkpoints de LangGraph, uno por paso, indexados por `thread_id` = `job_id` |
+| `acciones:{job_id}`, `acciones:log` | string / list | acciones ejecutadas tras la aprobación (simulan el sistema de pagos) |
+
+Jobs y checkpoints expiran a los `APP_TTL_DIAS` (7 por defecto).
+
+## Human-in-the-loop
+
+```
+START → clasificar → supervisor ─┬─> investigador / analista ─> (vuelven al supervisor)
+                                 ├─> aprobacion_humana ── motivo "costo"  ─┬─ aprobado → sigue
+                                 │                                         └─ rechazado → sintesis
+                                 └─> sintesis ─┬─> END
+                                               └─> aprobacion_humana ── motivo "accion" ─┬─ aprobado → ejecutar_accion → END
+                                                                                         └─ rechazado → END
+```
+
+El sistema marca una tarea como **crítica** en dos casos:
+
+1. **Herramienta con efectos secundarios**: `clasificar` detecta que la consulta pide reembolsar o cancelar
+   un pedido (`PED-XXXX`). El equipo investiga y redacta la respuesta, pero `ejecutar_accion` está
+   detrás de `aprobacion_humana`: no hay camino en el grafo que la ejecute sin aprobación.
+   "¿Cuánto suman los pedidos no cancelados?" no es crítica: hace falta un verbo de acción y un id de pedido.
+2. **Costo alto**: si la tarea ya gastó más de `APP_PRESUPUESTO_TOKENS` tokens y el supervisor quiere
+   delegar otra vez, se pide permiso antes de seguir gastando.
+
+`interrupt()` guarda el estado en Redis y corta la ejecución; el job queda en `WAITING_APPROVAL` con el
+pedido de aprobación en `interrupt` (motivo, mensaje, monto, respuesta propuesta) y **el worker queda
+libre**. `POST /tasks/{id}/approve` encola la reanudación (`Command(resume=decision)`) y responde 202. La
+reanudación puede ocurrir horas después o en otro proceso, porque el estado está en Redis. La aprobación
+es atómica (WATCH/MULTI): un doble clic no reanuda dos veces, y `ejecutar_accion` es idempotente por job.
+
+## Cómo levantarlo
+
+### 1. Redis 8
+
+`AsyncRedisSaver` usa los módulos JSON y Search, que vienen en Redis 8 (no sirven Redis 7 ni Memurai).
+Cualquiera de estas opciones:
+
+```powershell
+docker run -d --name redis -p 6379:6379 redis:8                   # con Docker
+docker compose up -d redis                                         # o con el compose del repo
+```
+
+Sin Docker: crear una base gratuita en [Redis Cloud](https://redis.io/try-free/) (trae JSON y Search) y
+copiar su URL en el `.env`: `REDIS_URL=redis://default:<password>@<host>:<puerto>`.
+
+### 2. Phoenix
+
+```powershell
+python -m venv .venv-phoenix
+.venv-phoenix\Scripts\python -m pip install arize-phoenix
+.venv-phoenix\Scripts\python -m phoenix.server.main serve          # http://localhost:6006
+```
+
+### 3. La API
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env      # completar REDIS_URL, GEMINI_API_KEY (o la clave del proveedor elegido)
+$env:APP_LLM_PROVIDER = "gemini"; $env:EMBEDDING_PROVIDER = "pinecone"
+$env:APP_LLM_RPM = "12"; $env:APP_JOB_TIMEOUT_S = "900"   # plan gratis de Gemini: 15 llamadas/min (ver abajo)
+.venv\Scripts\uvicorn app.main:app --port 8000                     # docs en http://localhost:8000/docs
+```
+
+Todo junto con Docker: `docker compose up --build` (API en :8000, Phoenix en :6006, worker aparte).
+
+### 4. Probarla a mano
+
+```powershell
+$job = Invoke-RestMethod -Method Post http://127.0.0.1:8000/tasks -ContentType application/json `
+  -Body '{"consulta": "Reembolsá el pedido PED-2041 de Distribuidora Andina"}'
+Invoke-RestMethod http://127.0.0.1:8000/tasks/$($job.job_id)       # PENDING → RUNNING → WAITING_APPROVAL
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/tasks/$($job.job_id)/approve -ContentType application/json `
+  -Body '{"aprobado": true, "revisor": "valeria"}'
+Invoke-RestMethod http://127.0.0.1:8000/tasks/$($job.job_id)       # DONE, result.resultado_accion.estado = "ejecutada"
+```
+
+### 5. Las 5 peticiones concurrentes
+
+```powershell
+.venv\Scripts\python scripts\prueba_carga.py          # 5 POST a la vez, polling, aprueba la tarea crítica
+.venv\Scripts\python scripts\metricas_phoenix.py      # p95, costo por ejecución y tokens por nodo según Phoenix
+```
+
+En Phoenix (proyecto `api-orquestador`): la vista de trazas muestra el costo de cada ejecución (Phoenix lo
+calcula con los tokens de entrada y salida y su tabla de precios por modelo) y la latencia P50/P95/P99;
+la pestaña *Sessions* agrupa por `job_id` la ejecución inicial y la reanudación tras la aprobación.
+
+### Pruebas sin red
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_api.py
+```
+
+Redis se reemplaza por `fakeredis` y el LLM por modelos guionados; el grafo, los agentes, el worker, el
+`JobStore` y el HITL son los reales. Cubren: el ciclo PENDING → RUNNING → DONE, el paso a FAILED por
+excepción y por timeout, la recuperación de mensajes de un worker caído, 5 jobs concurrentes sin mezclar
+sus conteos de tokens, la aprobación y el rechazo de una acción, el presupuesto de tokens (aprobado y
+rechazado), el doble clic en aprobar y los endpoints por HTTP. El checkpointer de las pruebas es
+`InMemorySaver` porque fakeredis no implementa los módulos de Redis 8.
+
+## Resultados: 5 peticiones concurrentes (17/12/2026, Gemini `gemini-3.5-flash-lite`, Redis Cloud 8.8)
+
+`scripts/prueba_carga.py` envió las 5 consultas a la vez. Las 5 terminaron en `DONE`; la del reembolso pasó por
+`WAITING_APPROVAL`, el script la aprobó por HTTP y el grafo siguió desde el checkpoint de Redis hasta
+`ejecutar_accion`. Datos crudos: `trazas/carga_api.json` (cliente) y `trazas/carga_phoenix.json` (Phoenix).
+
+| # | Consulta | Tokens | Costo (USD) | Latencia del grafo |
+|---|---|---|---|---|
+| 1 | Distribuidora Andina: total y promedio | 13.164 | 0,00636 | 232,0 s |
+| 2 | Ferretería Los Andes: demorados + runbook | 24.213 | 0,01044 | 238,1 s |
+| 3 | Cliente 103: pedidos por estado y % | 11.256 | 0,00585 | 165,2 s |
+| 4 | Alerta ATL-GW-429 | 6.157 | 0,00368 | 93,2 s |
+| 5 | Reembolso PED-2041 (HITL: 2 trazas) | 15.077 | 0,00761 | 111,0 s (107 s + 4 s tras aprobar) |
+
+**Métricas del dashboard de Phoenix** (proyecto `api-orquestador`):
+
+- **Costo por ejecución**: Phoenix lo calcula con los tokens de entrada y salida de cada span LLM y su tabla
+  de precios (`gemini-3.5-flash-lite`: USD 0,30 / 2,50 por millón). Total de la corrida **USD 0,0339**
+  (63.972 tokens de entrada, 5.895 de salida), en promedio **USD 0,0068 por ejecución**. Columna *total
+  cost* en `screenshots/01_…png` y gráfico *Cost* en `screenshots/02_…png`.
+- **Latencia p95**: **236,89 s** (p50 165,18 s, máx. 238,10 s), en el gráfico *Trace latency* de
+  `screenshots/02_…png`. `metricas_phoenix.py` da 238,1 s porque usa el rango más cercano sin interpolar.
+
+**Lectura de las trazas:**
+
+- **El investigador es el nodo más caro**: 38.887 de los 69.867 tokens (56 %) y 415 s de los ~815 s de nodo
+  sumados. Es un agente ReAct: cada herramienta (`buscar_cliente`, `buscar_pedidos`, `buscar_manual` con
+  Pinecone) es otra vuelta al LLM con todo el historial del agente. En la consulta 2 consumió 20.404 tokens
+  él solo: el supervisor le pidió un refinamiento porque no había traído el runbook, y entre las dos
+  intervenciones llamó 3 veces a `buscar_manual` buscando un runbook de "envío demorado" que no existe
+  (`screenshots/03_…png`). Le siguen el analista (13.628) y el supervisor (13.529 en 14 decisiones).
+- **La latencia está en la espera de cuota, no en el cómputo**: una consulta parecida a la 1, ejecutada sola, tardó 24 s. En la
+  carga, las 46 llamadas al LLM pasan por el tope de 12 por minuto (`APP_LLM_RPM`, por la cuota gratuita de
+  Gemini), y eso son ~4 minutos para la última. Los spans `ChatGoogleGenerativeAI` duran 25–80 s mientras
+  que su HTTP hijo dura menos de 1 s: el resto es la espera del rate limiter. Con un plan pago (sin tope),
+  la latencia volvería a ser la de un job solo.
+- **Encolar no se ve afectado**: `POST /tasks` respondió en menos de 1 s en las 5 peticiones (Redis Cloud
+  está en otra región), con los 5 grafos corriendo.
+- **HITL**: la sesión del job 5 (`screenshots/04_…png`) tiene dos trazas: `job.start` termina con el pedido
+  de aprobación (reembolso de $12.800) y `job.resume`, dos minutos después, ejecuta la acción en 4 s sin
+  llamar al LLM.
+- **FAILED**: `screenshots/05_…png` muestra un job con `simular_falla=true`: el span queda en error con la
+  excepción y el job en `FAILED` en Redis. En la primera corrida sin tope de llamadas, 3 jobs recibieron 429 de
+  Gemini y también terminaron en `FAILED` con el error (`trazas/carga_api_sin_tope_429.json`).
+
+| Captura | Qué muestra |
+|---|---|
+| `screenshots/01_trazas_costo_y_latencia_por_ejecucion.png` | Las 6 trazas de la corrida con latencia, tokens y costo por ejecución |
+| `screenshots/02_metricas_latencia_p95_y_costo.png` | Pestaña Metrics: percentiles de latencia (p95) y costo estimado en USD |
+| `screenshots/03_traza_detalle_nodos_del_grafo.png` | Una traza abierta: job → orquestador → supervisor / investigador → LLM → HTTP |
+| `screenshots/04_sesion_hitl_pausa_y_reanudacion.png` | La sesión del reembolso: pausa por aprobación y reanudación |
+| `screenshots/05_traza_job_failed.png` | Un job que falla: span en error y excepción registrada |

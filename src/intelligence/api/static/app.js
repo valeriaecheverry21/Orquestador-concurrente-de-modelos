@@ -52,6 +52,7 @@
   function markdown(texto) {
     const enLinea = (s) => esc(s)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*\w])\*([^*\n]+?)\*(?![*\w])/g, "$1<em>$2</em>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\[([^\]\n]{2,60})\]/g, '<span class="cita">$1</span>');
     const html = [];

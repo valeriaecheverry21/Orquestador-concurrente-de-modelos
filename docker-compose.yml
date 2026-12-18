@@ -1,10 +1,21 @@
-# docker compose up --build   →   API en http://localhost:8000/docs · Phoenix en http://localhost:6006
+# ./run.sh  (o  docker compose up --build)
+#   Interfaz http://localhost:8000/ui/ · API http://localhost:8000/docs · Phoenix http://localhost:6006
 #
 # - redis: Redis 8 trae los módulos JSON y Search que necesita AsyncRedisSaver (checkpoints de LangGraph).
 #   Los datos persisten en el volumen redis-data (AOF activado).
+# - phoenix: recibe las trazas OTLP y guarda su base en el volumen phoenix-data.
+# - ingesta: tarea de una sola vez. Carga ./data en Pinecone solo si el namespace no tiene ya esos chunks
+#   (y termina sin error si no hay PINECONE_API_KEY). La API y el worker arrancan cuando termina.
 # - api: solo encola y responde (APP_WORKERS_EN_API=false), así no compite con el grafo por la CPU.
-# - worker: proceso aparte que ejecuta el grafo (python -m intelligence.worker). Se puede escalar:
-#   docker compose up --scale worker=3   (cada réplica usa su hostname como id de consumidor)
+# - worker: proceso aparte que ejecuta el grafo. Se puede escalar: docker compose up --scale worker=3
+x-app: &app
+  build: .
+  env_file: .env
+  environment: &entorno
+    REDIS_URL: redis://redis:6379
+    PHOENIX_URL: http://phoenix:6006
+    PHOENIX_URL_PUBLICA: http://localhost:6006
+
 services:
   redis:
     image: redis:8
@@ -23,28 +34,34 @@ services:
     environment:
       PHOENIX_WORKING_DIR: /mnt/data
 
+  ingesta:
+    <<: *app
+    command: ["python", "-m", "intelligence.rag.ingest", "--si-falta"]
+    restart: "no"
+
   api:
-    build: .
-    env_file: .env
+    <<: *app
     environment:
-      REDIS_URL: redis://redis:6379
-      PHOENIX_URL: http://phoenix:6006
+      <<: *entorno
       APP_WORKERS_EN_API: "false"
     ports: ["8000:8000"]
     depends_on:
       redis: {condition: service_healthy}
       phoenix: {condition: service_started}
+      ingesta: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      start_period: 20s
+      retries: 6
 
   worker:
-    build: .
+    <<: *app
     command: ["python", "-m", "intelligence.worker"]
-    env_file: .env
-    environment:
-      REDIS_URL: redis://redis:6379
-      PHOENIX_URL: http://phoenix:6006
     depends_on:
       redis: {condition: service_healthy}
       phoenix: {condition: service_started}
+      ingesta: {condition: service_completed_successfully}
 
 volumes:
   redis-data:

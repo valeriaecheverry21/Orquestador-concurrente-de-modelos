@@ -172,7 +172,7 @@ async def health(request: Request) -> Health:
     await request.app.state.redis.ping()
     return Health(redis="ok", workers=request.app.state.workers, observabilidad=observability.activo(),
                   pendientes=await request.app.state.redis.llen("jobs:queue"),
-                  phoenix_url=PHOENIX_URL if observability.activo() else None)
+                  phoenix_url=(settings.phoenix_url_publica or PHOENIX_URL) if observability.activo() else None)
 
 
 @app.get("/", include_in_schema=False)

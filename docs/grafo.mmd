@@ -1,22 +1,37 @@
----
-config:
-  flowchart:
-    curve: linear
----
-graph TD;
-	__start__([<p>__start__</p>]):::first
-	supervisor(supervisor)
-	investigador(investigador)
-	analista(analista)
-	sintesis(sintesis)
-	__end__([<p>__end__</p>]):::last
-	__start__ --> supervisor;
-	analista --> supervisor;
-	investigador --> supervisor;
-	supervisor -.-> analista;
-	supervisor -.-> investigador;
-	supervisor -.-> sintesis;
-	sintesis --> __end__;
-	classDef default fill:#f2f0ff,line-height:1.2
-	classDef first fill-opacity:0
-	classDef last fill:#bfb6fc
+flowchart TD
+    inicio(["Mensaje del usuario<br/>(un turno de la conversación)"]) --> clasificar
+    clasificar["<b>clasificar</b><br/>abre el turno y detecta<br/>reembolsos / cancelaciones"] --> supervisor
+    supervisor{{"<b>Supervisor</b> · LLM con salida estructurada<br/>elige el siguiente paso<br/>topes: 6 decisiones · 2 intervenciones por agente"}}
+
+    supervisor -- "faltan datos" --> investigador
+    supervisor -- "faltan cálculos" --> analista
+    supervisor -- "FINISH" --> sintesis
+    supervisor -- "el turno supera el<br/>presupuesto de tokens" --> aprobacion
+
+    investigador["<b>Investigador</b> · agente ReAct<br/>buscar_manual (BM25 + Pinecone)<br/>consultar_runbook · buscar_cliente<br/>buscar_pedidos · detalle_pedido"] -- "aporte" --> supervisor
+    analista["<b>Analista</b> · agente ReAct<br/>calcular · estadisticas<br/>porcentaje · validar_pedidos"] -- "aporte" --> supervisor
+
+    sintesis["<b>Síntesis</b><br/>respuesta final con fuentes<br/>+ historial de la conversación"]
+    sintesis -- "sin acción sensible" --> fin
+    sintesis -- "reembolso / cancelación<br/>de un pedido existente" --> aprobacion
+
+    aprobacion[/"<b>aprobacion_humana</b><br/>interrupt() · el job queda en WAITING_APPROVAL<br/>hasta POST /tasks/{id}/approve"/]
+    aprobacion -- "aprueba la acción" --> ejecutar
+    aprobacion -- "rechaza la acción" --> fin
+    aprobacion -- "aprueba más tokens:<br/>sigue el agente elegido" --> investigador
+    aprobacion -. "aprueba más tokens" .-> analista
+    aprobacion -- "rechaza más tokens" --> sintesis
+
+    ejecutar["<b>ejecutar_accion</b><br/>idempotente por job_id"] --> fin
+    fin(["Fin del turno<br/>estado guardado en Redis (AsyncRedisSaver)"])
+
+    classDef llm fill:#EEE8FC,stroke:#9C88E4,color:#2E2752
+    classDef agente fill:#E3EDFB,stroke:#7FA6E0,color:#2E2752
+    classDef calculo fill:#E4F4EC,stroke:#6DBB98,color:#2E2752
+    classDef humano fill:#FCEEF2,stroke:#E3A9B8,color:#2E2752
+    classDef borde fill:#FBF8F4,stroke:#B9B3CC,color:#2E2752
+    class supervisor,sintesis llm
+    class investigador agente
+    class analista calculo
+    class aprobacion,ejecutar humano
+    class inicio,fin,clasificar borde

@@ -4,6 +4,8 @@ Uso:
     python -m intelligence.rag.ingest             # crea el índice si falta y sube/actualiza ./data
     python -m intelligence.rag.ingest --rebuild   # vacía el namespace antes de subir
     python -m intelligence.rag.ingest --dry-run   # solo muestra los chunks y sus metadatos (no llama a ninguna API)
+    python -m intelligence.rag.ingest --si-falta  # no hace nada si el namespace ya tiene exactamente esos chunks
+                                                  # (lo usan run.sh y docker compose en cada arranque)
 
 Formatos admitidos en ./data:
 - `.md`   → un documento por archivo (categoría y etiquetas según CATALOGO_MARKDOWN).
@@ -25,6 +27,7 @@ Esquema de cada vector (todo en la metadata, así la búsqueda no necesita otra 
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import logging
 import re
@@ -202,7 +205,7 @@ def _esperar_conteo(index, ns: str, esperado: int, timeout: float = 90) -> None:
         time.sleep(2)
 
 
-def ingest(data_dir: Path = DATA_DIR, *, rebuild: bool = False) -> ResultadoIngesta:
+def ingest(data_dir: Path = DATA_DIR, *, rebuild: bool = False, si_falta: bool = False) -> ResultadoIngesta:
     from langchain_pinecone import PineconeVectorStore
 
     from intelligence.rag.index import asegurar_indice, cliente
@@ -219,6 +222,9 @@ def ingest(data_dir: Path = DATA_DIR, *, rebuild: bool = False) -> ResultadoInge
                 len(chunks), perfil.chunk_size, perfil.chunk_overlap, perfil.modelo, ns)
 
     existentes = ids_en_namespace(index, ns)
+    if si_falta and not rebuild and existentes == {c.id for c in chunks}:
+        logger.info("El namespace '%s' ya tiene los %d chunks: no se regeneran embeddings", ns, len(chunks))
+        return ResultadoIngesta(len(documentos), 0, 0, ns)
     if rebuild and existentes:
         logger.info("--rebuild: vaciando el namespace '%s' (%d vectores)", ns, len(existentes))
         index.delete(delete_all=True, namespace=ns)
@@ -260,8 +266,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Sube ./data a un índice serverless de Pinecone")
     parser.add_argument("--rebuild", action="store_true", help="vacía el namespace antes de subir")
     parser.add_argument("--dry-run", action="store_true", help="solo muestra los chunks, sin llamar a APIs")
+    parser.add_argument("--si-falta", action="store_true",
+                        help="no hace nada si el índice ya está cargado; sin PINECONE_API_KEY termina sin error")
     args = parser.parse_args()
     configurar_logs()
+
+    if args.si_falta and not os.getenv("PINECONE_API_KEY"):
+        print("Sin PINECONE_API_KEY: no se carga la Vector DB (el investigador usa solo los datos locales).")
+        return
 
     if args.dry_run:
         perfil = cfg.perfil_embeddings()
@@ -271,7 +283,7 @@ def main() -> None:
               f"índice '{cfg.index_name()}' · namespace '{cfg.namespace()}'")
         return
 
-    r = ingest(rebuild=args.rebuild)
+    r = ingest(rebuild=args.rebuild, si_falta=args.si_falta)
     print(f"{r.documentos} documentos / {r.chunks} chunks subidos a '{cfg.index_name()}' "
           f"(namespace '{r.namespace}'); {r.eliminados} obsoletos eliminados")
 

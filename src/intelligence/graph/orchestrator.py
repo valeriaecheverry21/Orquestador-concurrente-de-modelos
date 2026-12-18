@@ -115,6 +115,14 @@ def crear_sintesis(model: BaseChatModel) -> Callable[..., Any]:
         for agente in ("investigador", "analista"):
             aporte = ultimo_aporte(contribuciones, agente)  # type: ignore[arg-type]
             bloques.append(f"APORTE DEL {agente.upper()}:\n" + (aporte["resultado"] if aporte else "(no intervino)"))
+        accion = state.get("accion")  # solo en el grafo de la API (ver graph/hitl.py)
+        if accion and accion.get("existe"):
+            monto = f" por ${accion['monto']:,}".replace(",", ".") if accion.get("monto") is not None else ""
+            bloques.append(
+                f"ACCIÓN PEDIDA: {accion['tipo']} del pedido {accion['pedido_id']}{monto}. No la ejecutás vos ni el "
+                "equipo: queda PENDIENTE de aprobación humana y el sistema la ejecuta solo si una persona la aprueba. "
+                "No digas que se hizo ni que no se pudo hacer (aunque los manuales no describan el procedimiento). "
+                "Respondé el resto de la consulta y aclará en una línea que la acción queda pendiente de aprobación.")
         if state.get("advertencias"):
             bloques.append("ADVERTENCIAS:\n" + "\n".join(f"- {a}" for a in state["advertencias"]))
         respuesta = texto(await model.ainvoke([SystemMessage(PROMPT_SINTESIS), HumanMessage("\n\n".join(bloques))]))

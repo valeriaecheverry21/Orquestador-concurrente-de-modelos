@@ -272,6 +272,12 @@ button, textarea, input { font: inherit; color: inherit; }
 .tokens__barra i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
 .tokens__fila span:last-child { text-align: right; font-family: var(--mono); color: var(--tinta-suave); }
 
+.resultado {
+  margin-top: 12px; padding: 10px 14px; border-radius: 14px; font-size: 14px; font-weight: 550;
+  background: #EAF6F0; color: #2F7A58; border: 1px solid #CBE9DB;
+}
+.resultado--no { background: #FCEEF2; color: #A43D5B; border-color: #F4D3DD; }
+
 /* trabajando */
 .tarjeta--trabajando { display: flex; align-items: center; gap: 18px; background: linear-gradient(120deg, #fff, var(--lavanda-suave)); }
 .tarjeta--trabajando .tarjeta__mascota { margin: -10px 0 -10px -8px; }

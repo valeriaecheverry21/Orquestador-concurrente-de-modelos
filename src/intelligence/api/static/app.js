@@ -224,10 +224,6 @@
     if (r) {
       const herramientas = [...new Set(r.aportes.flatMap((a) => a.herramientas))];
       chips = herramientas.map((h) => `<span class="chip chip--herramienta">${esc(h)}</span>`).join("");
-      if (r.resultado_accion) {
-        const ok = r.resultado_accion.estado !== "rechazada";
-        chips += `<span class="chip ${ok ? "chip--ok" : "chip--alerta"}">${esc(r.resultado_accion.accion.tipo)} ${esc(r.resultado_accion.accion.pedido_id)}: ${esc(r.resultado_accion.estado.replace("_", " "))}</span>`;
-      }
       r.advertencias.forEach((a) => { chips += `<span class="chip chip--alerta">${esc(a)}</span>`; });
       chips = chips ? `<div class="chips">${chips}</div>` : "";
     }
@@ -248,7 +244,15 @@
           <div class="tokens">${filas}</div>
         </details>`;
     }
-    return `<article class="tarjeta">${cabeza}<div class="respuesta">${markdown(texto)}</div>${chips}${detalle}</article>`;
+    let resultado = "";
+    if (r?.resultado_accion) {
+      const ra = r.resultado_accion;
+      const que = `${ra.accion.tipo === "reembolso" ? "Reembolso" : "Cancelación"} de ${ra.accion.pedido_id}${ra.accion.monto != null ? ` por ${pesos(ra.accion.monto)}` : ""}`;
+      resultado = ra.estado === "rechazada"
+        ? `<div class="resultado resultado--no">✕ ${esc(que)}: rechazado${ra.motivo ? ` (${esc(ra.motivo)})` : ""}. No se ejecutó.</div>`
+        : `<div class="resultado">✓ ${esc(que)}: aprobado por ${esc(ra.aprobado_por || "revisor")} y ${ra.estado === "ya_ejecutada" ? "ya estaba ejecutado" : "ejecutado"}.</div>`;
+    }
+    return `<article class="tarjeta">${cabeza}<div class="respuesta">${markdown(texto)}</div>${resultado}${chips}${detalle}</article>`;
   }
 
   // Qué está pasando según el último nodo que terminó (el worker guarda "terminó <nodo>" en `progreso`).

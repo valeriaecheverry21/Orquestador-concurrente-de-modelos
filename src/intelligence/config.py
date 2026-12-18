@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     observabilidad: bool = True
     # El investigador usa Pinecone si hay PINECONE_API_KEY y esto es true.
     usar_pinecone: bool = True
+    # URL de Phoenix para abrir desde el navegador. En Docker difiere de PHOENIX_URL (http://phoenix:6006,
+    # que solo resuelve dentro de la red de compose).
+    phoenix_url_publica: str | None = Field(
+        None, validation_alias=AliasChoices("PHOENIX_URL_PUBLICA", "APP_PHOENIX_URL_PUBLICA"))
 
     @field_validator("llm_provider", mode="before")
     @classmethod

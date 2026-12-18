@@ -13,15 +13,15 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from langchain_core.messages import AIMessage, HumanMessage  # noqa: E402
 from langchain_core.runnables import RunnableLambda  # noqa: E402
 
-from agents.analyst_agent import calcular, estadisticas, evaluar, porcentaje, validar_pedidos  # noqa: E402
-from agents.supervisor import MAX_ITERACIONES, DecisionLLM, RubricaLLM  # noqa: E402
-from graph import build_orquestador, enrutar, estado_inicial  # noqa: E402
-from tests.test_agente import ModeloGuionado, llamada  # noqa: E402
+from intelligence.agents.analyst import calcular, estadisticas, evaluar, porcentaje, validar_pedidos  # noqa: E402
+from intelligence.agents.supervisor import MAX_ITERACIONES, DecisionLLM, RubricaLLM  # noqa: E402
+from intelligence.graph.orchestrator import build_orquestador, enrutar, estado_inicial  # noqa: E402
+from tests.fakes import ModeloGuionado, llamada  # noqa: E402
 
 
 class SupervisorGuionado(ModeloGuionado):

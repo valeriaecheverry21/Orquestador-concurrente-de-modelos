@@ -6,14 +6,14 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from langchain_core.messages import AIMessage  # noqa: E402
 from langchain_core.runnables import RunnableLambda  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 
-from chain import MAX_INTENTOS, RespuestaIncompletaError, SalidaInvalidaError, build_chain, process_text  # noqa: E402
-from schemas import EntidadesTecnicas, NivelCriticidad  # noqa: E402
+from intelligence.llm.chains import MAX_INTENTOS, RespuestaIncompletaError, SalidaInvalidaError, build_chain, process_text  # noqa: E402
+from intelligence.llm.schemas import EntidadesTecnicas, NivelCriticidad  # noqa: E402
 
 VALIDO = EntidadesTecnicas(
     tecnologias=["FastAPI", "Redis"],

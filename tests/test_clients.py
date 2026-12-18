@@ -13,10 +13,10 @@ from pathlib import Path
 import httpx2
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from llm_clients import AsyncLLMManager  # noqa: E402
-from schemas import ChatMessage, ErrorType, ModelConfig, Role  # noqa: E402
+from intelligence.llm.client import AsyncLLMManager  # noqa: E402
+from intelligence.llm.schemas import ChatMessage, ErrorType, ModelConfig, Role  # noqa: E402
 
 
 def sse(events: list[tuple[str | None, dict | str]]) -> bytes:

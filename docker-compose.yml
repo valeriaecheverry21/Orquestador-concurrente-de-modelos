@@ -3,7 +3,7 @@
 # - redis: Redis 8 trae los módulos JSON y Search que necesita AsyncRedisSaver (checkpoints de LangGraph).
 #   Los datos persisten en el volumen redis-data (AOF activado).
 # - api: solo encola y responde (APP_WORKERS_EN_API=false), así no compite con el grafo por la CPU.
-# - worker: proceso aparte que ejecuta el grafo (python -m app.worker). Se puede escalar:
+# - worker: proceso aparte que ejecuta el grafo (python -m intelligence.worker). Se puede escalar:
 #   docker compose up --scale worker=3   (cada réplica usa su hostname como id de consumidor)
 services:
   redis:
@@ -37,7 +37,7 @@ services:
 
   worker:
     build: .
-    command: ["python", "-m", "app.worker"]
+    command: ["python", "-m", "intelligence.worker"]
     env_file: .env
     environment:
       REDIS_URL: redis://redis:6379

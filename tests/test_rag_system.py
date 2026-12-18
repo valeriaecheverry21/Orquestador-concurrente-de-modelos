@@ -14,17 +14,17 @@ import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from langchain_core.documents import Document  # noqa: E402
 from langchain_core.embeddings import DeterministicFakeEmbedding, Embeddings  # noqa: E402
 from langchain_core.vectorstores import InMemoryVectorStore  # noqa: E402
 
-import pinecone_config as cfg  # noqa: E402
-import setup_pinecone  # noqa: E402
-from evaluate import cargar_golden_set, evaluar, metricas  # noqa: E402
-from ingesta_pinecone import build_splitter, cargar_documentos, fragmentar  # noqa: E402
-from rag_system import RAGSystem, descargar_corpus, tokenizar  # noqa: E402
+import intelligence.rag.config as cfg  # noqa: E402
+import intelligence.rag.index as setup_pinecone  # noqa: E402
+from intelligence.rag.evaluate import cargar_golden_set, evaluar, metricas  # noqa: E402
+from intelligence.rag.ingest import build_splitter, cargar_documentos, fragmentar  # noqa: E402
+from intelligence.rag.retriever import RAGSystem, descargar_corpus, tokenizar  # noqa: E402
 
 PERFIL = cfg.PERFILES["openai"]  # tokenizador tiktoken: no descarga modelos
 

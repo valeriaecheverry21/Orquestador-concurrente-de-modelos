@@ -6,7 +6,7 @@
 Las 5 consultas se envían a la vez (asyncio.gather). Una de ellas pide un reembolso: el grafo se pausa
 en `aprobacion_humana` y el script la aprueba por HTTP, como lo haría una persona desde un panel.
 Al final imprime la latencia de punta a punta (p50 / p95, medida por el cliente) y guarda los job_id en
-`trazas/carga_api.json`; `scripts/metricas_phoenix.py` usa ese archivo para leer las trazas de Phoenix.
+`docs/trazas/carga_api.json`; `scripts/metricas_phoenix.py` usa ese archivo para leer las trazas de Phoenix.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from typing import Any
 
 import httpx
 
-SALIDA = Path(__file__).resolve().parent.parent / "trazas" / "carga_api.json"
+SALIDA = Path(__file__).resolve().parent.parent / "docs" / "trazas" / "carga_api.json"
 
 CONSULTAS = [
     "Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados y cuál es el monto promedio por pedido?",

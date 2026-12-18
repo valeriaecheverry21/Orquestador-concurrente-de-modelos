@@ -20,13 +20,13 @@ from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("PHOENIX_PROYECTO", "api-orquestador")
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from analizar_trazas import leer_spans, ms, percentil, tokens  # noqa: E402
+from intelligence.observability.analysis import leer_spans, ms, percentil, tokens  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
-CARGA = RAIZ / "trazas" / "carga_api.json"
-SALIDA = RAIZ / "trazas" / "carga_phoenix.json"
+CARGA = RAIZ / "docs" / "trazas" / "carga_api.json"
+SALIDA = RAIZ / "docs" / "trazas" / "carga_phoenix.json"
 NODOS = ("clasificar", "supervisor", "investigador", "analista", "sintesis", "aprobacion_humana", "ejecutar_accion")
 # USD por token (entrada, salida). Mismos valores que el manifiesto de costos de Phoenix 23 (fuente: litellm).
 PRECIOS = {

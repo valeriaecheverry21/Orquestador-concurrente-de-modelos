@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intelligence-system"
+version = "1.0.0"
+description = "Sistema Intelligence: RAG híbrido + agentes con Supervisor (LangGraph) + API FastAPI + trazas en Arize Phoenix"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # LLM (clientes async oficiales y LangChain)
+    "openai>=3.44",
+    "anthropic>=2.4",
+    "langchain-core>=1.8",
+    "langchain-openai>=1.7",
+    "langchain-anthropic>=1.7",
+    "langchain-google-genai>=4.5",
+    # RAG: Pinecone + BM25 (búsqueda híbrida)
+    "pinecone>=7.3",
+    "langchain-pinecone>=0.2.13",
+    "langchain-community>=0.4.2",
+    "langchain-classic>=1.1",
+    "langchain-text-splitters>=1.1",
+    "rank-bm25>=0.2.2",
+    "tiktoken>=0.14",
+    "pypdf>=7.1",
+    # Agentes y persistencia
+    "langgraph>=1.2",
+    "langgraph-checkpoint-redis>=0.7",
+    "redis>=8.2",
+    # API y validación
+    "fastapi>=0.162",
+    "uvicorn>=0.54",
+    "httpx>=0.28",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "python-dotenv>=1.2",
+    # Observabilidad
+    "openinference-instrumentation-langchain>=0.1.93",
+    "opentelemetry-exporter-otlp-proto-http>=1.45",
+]
+
+[project.optional-dependencies]
+# Embeddings locales (EMBEDDING_PROVIDER=local): modelo de Hugging Face y Chroma. Pesado (torch).
+local = [
+    "chromadb>=1.5",
+    "langchain-chroma>=1.1",
+    "langchain-huggingface>=1.2",
+    "sentence-transformers>=6.3",
+]
+dev = [
+    "pytest>=9.2",
+    "fakeredis>=2.30",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

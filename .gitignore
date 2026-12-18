@@ -5,9 +5,9 @@ __pycache__/
 vectorstore/
 resultados*.json
 
-# Pre-entrega 5: checkpoints del agente
-checkpoints.sqlite*
 
 # Trazas: entorno y base local de Phoenix
 .venv-phoenix/
 phoenix_data/
+*.egg-info/
+.pytest_cache/

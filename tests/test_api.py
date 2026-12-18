@@ -3,7 +3,7 @@
 Redis se reemplaza por `fakeredis` y el LLM por modelos guionados. El grafo, los agentes, las
 herramientas, el worker, el JobStore y el HITL son los reales. El checkpointer es `InMemorySaver`
 porque `AsyncRedisSaver` necesita los módulos JSON y Search de Redis 8, que fakeredis no implementa;
-la API real usa `AsyncRedisSaver` (ver `app/graph.py`).
+la API real usa `AsyncRedisSaver` (ver `intelligence/graph/builder.py`).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import fakeredis  # noqa: E402
 import httpx  # noqa: E402
@@ -23,10 +23,10 @@ from langchain_core.messages import AIMessage, BaseMessage  # noqa: E402
 from langchain_core.outputs import ChatGeneration, ChatResult  # noqa: E402
 from langgraph.checkpoint.memory import InMemorySaver  # noqa: E402
 
-from app.graph import build_grafo_api  # noqa: E402
-from app.hitl import crear_ejecutor_redis, detectar_accion  # noqa: E402
-from app.worker import JobStore, Worker  # noqa: E402
-from tests.test_agente import ModeloGuionado, llamada  # noqa: E402
+from intelligence.graph.builder import build_grafo_api  # noqa: E402
+from intelligence.graph.hitl import crear_ejecutor_redis, detectar_accion  # noqa: E402
+from intelligence.worker import JobStore, Worker  # noqa: E402
+from tests.fakes import ModeloGuionado, llamada  # noqa: E402
 from tests.test_orquestador import SupervisorGuionado, decision  # noqa: E402
 
 CONSULTA = "¿Cuánto gastó Distribuidora Andina?"
@@ -79,7 +79,7 @@ class JobStoreFake(JobStore):
 
 
 class Entorno:
-    """Redis falso + grafo + worker, como los arma `app.worker.recursos()`."""
+    """Redis falso + grafo + worker, como los arma `intelligence.worker.recursos()`."""
 
     def __init__(self, supervisor: Any, modelo: Any, *, presupuesto: int = 1_000_000, timeout: float = 30) -> None:
         self.redis = fakeredis.FakeAsyncRedis(decode_responses=True)
@@ -235,7 +235,7 @@ class TestHumanInTheLoop(unittest.IsolatedAsyncioTestCase):
 
 class TestEndpoints(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
-        from app.main import app
+        from intelligence.api.main import app
 
         self.e = Entorno(*flujo_completo())
         app.state.jobs, app.state.redis, app.state.workers = self.e.jobs, self.e.redis, 0

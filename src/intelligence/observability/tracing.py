@@ -3,12 +3,13 @@
 - `iniciar()` reutiliza `observabilidad.instrumentar()` de la Pre-entrega 5: instrumenta LangChain/LangGraph
   (un span por nodo, agente, herramienta y llamada al LLM, con tokens y modelo), Pinecone y la latencia HTTP.
   Phoenix calcula el costo de cada llamada con esos tokens y su tabla de precios por modelo.
-- `traza_job()` abre el span raíz de cada ejecución de un job (`job.start` o `job.resume`) y le pone el
-  job_id como `session.id`: en Phoenix, la pestaña *Sessions* agrupa la ejecución inicial y la reanudación
-  después de la aprobación humana de un mismo job.
+- `traza_job()` abre el span raíz de cada ejecución de un job (`job.start` o `job.resume`) y le pone como
+  `session.id` la conversación (o el job_id si es una consulta suelta): en Phoenix, la pestaña *Sessions*
+  agrupa todos los turnos de una conversación, y también la ejecución inicial y la reanudación después de
+  la aprobación humana.
 - `@trazar(...)` es el decorador para funciones propias que no pasan por LangChain.
 
-Las trazas van a un proyecto propio (`PHOENIX_PROYECTO`, por defecto `api-orquestador`), separado de las
+Las trazas van a un proyecto propio (`PHOENIX_PROYECTO`, por defecto `intelligence-system`), separado de las
 corridas de consola de las pre-entregas anteriores, así el dashboard muestra solo el tráfico de la API.
 """
 
@@ -22,7 +23,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager, nullcontext
 from typing import Any, ParamSpec, TypeVar
 
-os.environ.setdefault("PHOENIX_PROYECTO", "api-orquestador")  # antes de importar observabilidad.py
+os.environ.setdefault("PHOENIX_PROYECTO", "intelligence-system")  # antes de importar observabilidad.py
 
 from openinference.instrumentation import using_metadata, using_session  # noqa: E402
 from openinference.semconv.trace import OpenInferenceSpanKindValues, SpanAttributes  # noqa: E402
@@ -91,16 +92,17 @@ def _json(valor: Any) -> str:
 
 
 @asynccontextmanager
-async def traza_job(job_id: str, tipo: str, entrada: Any, metadatos: dict[str, Any] | None = None
-                    ) -> AsyncIterator[Span | None]:
+async def traza_job(job_id: str, tipo: str, entrada: Any, metadatos: dict[str, Any] | None = None, *,
+                    sesion: str | None = None) -> AsyncIterator[Span | None]:
     """Span raíz de una ejecución del job. Todo lo que corre adentro (el grafo entero) cuelga de él.
 
     Si el bloque lanza una excepción, OpenTelemetry la registra en el span y lo marca como ERROR.
     """
+    sesion = sesion or job_id
     meta = {"job_id": job_id, "tipo": tipo, **(metadatos or {})}
-    with using_session(job_id), using_metadata(meta):
+    with using_session(sesion), using_metadata(meta):
         with _span(f"job.{tipo}", OpenInferenceSpanKindValues.AGENT, {
-            SpanAttributes.SESSION_ID: job_id,
+            SpanAttributes.SESSION_ID: sesion,
             SpanAttributes.INPUT_VALUE: _json(entrada),
             SpanAttributes.METADATA: _json(meta),
         }) as span:

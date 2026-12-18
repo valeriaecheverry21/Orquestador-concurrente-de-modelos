@@ -11,3 +11,4 @@ resultados*.json
 phoenix_data/
 *.egg-info/
 .pytest_cache/
+build/

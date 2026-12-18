@@ -191,7 +191,8 @@ class Worker:
         status: Status
         try:
             async with observability.traza_job(job_id, tipo, mensaje.get("decision") or job["consulta"],
-                                               {"consulta": job["consulta"]}) as span:
+                                               {"consulta": job["consulta"], "conversation_id": job["conversation_id"]},
+                                               sesion=job["conversation_id"]) as span:
                 status, campos = await asyncio.wait_for(self._ejecutar(job, mensaje), self.timeout_s)
                 observability.registrar_resultado(span, status, campos.get("result") or campos.get("interrupt"))
             await self.jobs.actualizar(job_id, status=status, finished_at=ahora(), **campos)

@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-os.environ.setdefault("PHOENIX_PROYECTO", "api-orquestador")
+os.environ.setdefault("PHOENIX_PROYECTO", "intelligence-system")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from intelligence.observability.analysis import leer_spans, ms, percentil, tokens  # noqa: E402

@@ -122,7 +122,11 @@ def contador_tokens(perfil: PerfilEmbeddings) -> Callable[[str], int]:
 
         encoding = tiktoken.get_encoding(nombre)
         return lambda texto: len(encoding.encode(texto, disallowed_special=()))
-    from transformers import AutoTokenizer
+    # Tokenizador de Hugging Face con la librería `tokenizers` (el mismo motor que AutoTokenizer, sin
+    # instalar transformers): baja solo el tokenizer.json del modelo.
+    from tokenizers import Tokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(nombre)
-    return lambda texto: len(tokenizer.encode(texto, add_special_tokens=False))
+    tokenizer = Tokenizer.from_pretrained(nombre)
+    tokenizer.no_truncation()  # el tokenizer.json de e5 trae truncado a 512: acá hay que contar todo
+    # strip(): transformers no cuenta el "▁" suelto que deja un salto de línea al final
+    return lambda texto: len(tokenizer.encode(texto.strip(), add_special_tokens=False).ids)

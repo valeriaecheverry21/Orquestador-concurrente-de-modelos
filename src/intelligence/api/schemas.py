@@ -112,6 +112,7 @@ class Health(Salida):
     workers: int
     observabilidad: bool
     pendientes: int
+    phoenix_url: str | None = Field(default=None, description="Dónde ver las trazas (None si están apagadas)")
 
 
 class ErrorResponse(Salida):

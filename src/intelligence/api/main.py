@@ -9,6 +9,7 @@
     GET  /tasks                              últimos jobs
     POST /tasks/{job_id}/approve             aprobación humana de una tarea pausada (202)
     GET  /health                             Redis, workers y observabilidad
+    GET  /ui/                                interfaz web (estática, usa los mismos endpoints)
 
 Levantar:  uvicorn intelligence.api.main:app --port 8000      (docs interactivas en /docs)
 
@@ -22,12 +23,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from redis.exceptions import RedisError
 
 from intelligence.api.schemas import (AprobacionAceptada, Conversacion, ConversacionCreada, ConversacionDetalle,
@@ -37,11 +40,13 @@ from intelligence.config import settings
 from intelligence.conversations import ConversacionStore
 from intelligence.graph.builder import config_job
 from intelligence.observability import tracing as observability
+from intelligence.observability.instrumentation import PHOENIX_URL
 from intelligence.worker import recursos
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("api")
 
+INTERFAZ = Path(__file__).parent / "static"
 NO_ENCONTRADO = {404: {"model": ErrorResponse, "description": "No existe (o expiró)"}}
 
 
@@ -166,4 +171,13 @@ async def aprobar(job_id: str, decision: DecisionRequest, request: Request) -> A
 async def health(request: Request) -> Health:
     await request.app.state.redis.ping()
     return Health(redis="ok", workers=request.app.state.workers, observabilidad=observability.activo(),
-                  pendientes=await request.app.state.redis.llen("jobs:queue"))
+                  pendientes=await request.app.state.redis.llen("jobs:queue"),
+                  phoenix_url=PHOENIX_URL if observability.activo() else None)
+
+
+@app.get("/", include_in_schema=False)
+async def raiz() -> RedirectResponse:
+    return RedirectResponse("/ui/")
+
+
+app.mount("/ui", StaticFiles(directory=INTERFAZ, html=True), name="interfaz")

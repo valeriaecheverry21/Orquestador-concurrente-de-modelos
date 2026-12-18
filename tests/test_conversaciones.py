@@ -217,6 +217,16 @@ class TestEndpointsConversacion(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.cliente.post("/tasks", json={"consulta": "hola", "otro": 1})).status_code, 422)
         self.assertEqual((await self.cliente.post("/tasks/x/approve", json={"aprobado": "quizas"})).status_code, 422)
 
+    async def test_sirve_la_interfaz_web(self) -> None:
+        raiz = await self.cliente.get("/")
+        self.assertEqual((raiz.status_code, raiz.headers["location"]), (307, "/ui/"))
+        pagina = await self.cliente.get("/ui/")
+        self.assertEqual(pagina.status_code, 200)
+        for recurso in ("app.css", "app.js", "mascota.js"):
+            with self.subTest(recurso=recurso):
+                self.assertIn(recurso, pagina.text)
+                self.assertEqual((await self.cliente.get(f"/ui/{recurso}")).status_code, 200)
+
     def test_todos_los_endpoints_declaran_su_contrato_de_salida(self) -> None:
         esquema = self.app.openapi()
         for ruta, metodos in esquema["paths"].items():

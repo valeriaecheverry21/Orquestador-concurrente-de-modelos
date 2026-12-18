@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Intelligence · tu equipo de agentes</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16C3 7 10 3 16 3s13 4 13 13c0 3-4 3-13 3S3 19 3 16z' fill='%23B7A4EC'/%3E%3Cpath d='M9 17c0 7 3 12 7 12s7-5 7-12z' fill='%23F4EFFA'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css?v=3">
+</head>
+<body>
+  <!-- Degradados y filtros que comparten todas las mascotas de la página -->
+  <svg id="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="g-sombrero" cx="38%" cy="28%" r="80%">
+        <stop offset="0" stop-color="#F3EEFF"/>
+        <stop offset=".45" stop-color="#C9B8F4"/>
+        <stop offset="1" stop-color="#9C88E4"/>
+      </radialGradient>
+      <radialGradient id="g-cuerpo" cx="40%" cy="30%" r="80%">
+        <stop offset="0" stop-color="#FFFFFF"/>
+        <stop offset=".6" stop-color="#F1ECFA"/>
+        <stop offset="1" stop-color="#DCD3F2"/>
+      </radialGradient>
+      <filter id="peludo" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" result="ruido"/>
+        <feDisplacementMap in="SourceGraphic" in2="ruido" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="brillo" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="halo"/>
+        <feFlood flood-color="#B7A4EC" flood-opacity=".55"/>
+        <feComposite in2="halo" operator="in" result="halo-color"/>
+        <feMerge><feMergeNode in="halo-color"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="difuso"><feGaussianBlur stdDeviation="1.6"/></filter>
+    </defs>
+  </svg>
+
+  <header class="nav">
+    <a class="marca" href="#" data-ir="inicio" aria-label="Inicio">
+      <span class="marca__puntos" aria-hidden="true"><i></i><i></i></span>
+      intelligence
+    </a>
+    <nav class="nav__links">
+      <a href="#equipo" data-ir="inicio">El equipo</a>
+      <a href="#como-funciona" data-ir="inicio">Cómo funciona</a>
+      <a href="/docs" target="_blank" rel="noopener">API</a>
+    </nav>
+    <div class="nav__derecha">
+      <span class="salud" id="salud" title="Estado del sistema"><i></i><span>conectando…</span></span>
+      <a class="boton boton--oscuro" id="link-phoenix" href="http://localhost:6006" target="_blank" rel="noopener">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 15l4-5 3 3 6-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Ver trazas
+      </a>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="lateral" aria-label="Conversaciones">
+      <button class="boton boton--claro boton--ancho" id="nueva">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Nueva conversación
+      </button>
+      <p class="lateral__titulo">Conversaciones</p>
+      <ul class="lista" id="lista"></ul>
+    </aside>
+
+    <main class="principal">
+      <!-- ============================== INICIO ============================== -->
+      <section class="inicio" id="vista-inicio">
+        <div class="heroe">
+          <span class="etiqueta-chica">LangGraph · RAG híbrido · Phoenix</span>
+          <h1>Un equipo chico.<br>Muchas más respuestas.</h1>
+          <p class="bajada">Cuatro agentes que investigan, calculan y redactan sobre los datos de Atlas. Vos aprobás lo sensible.</p>
+        </div>
+
+        <div class="escenario" id="equipo">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="escenario__mascota" id="mascota-inicio"></div>
+          <ul class="agentes" id="agentes-inicio"></ul>
+        </div>
+
+        <form class="compositor compositor--grande" id="form-inicio">
+          <textarea id="texto-inicio" rows="2" maxlength="4000" placeholder="Preguntale al equipo… por ejemplo, ¿cuánto suman los pedidos de Distribuidora Andina?" required></textarea>
+          <button class="boton boton--oscuro" type="submit">
+            Preguntar
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+        <div class="sugerencias" id="sugerencias"></div>
+
+        <ol class="pasos" id="como-funciona">
+          <li>
+            <span class="pasos__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+            <div><small>01</small><h3>Preguntá</h3><p>Cada mensaje es un turno de la conversación. El equipo recuerda los anteriores, aunque el servidor se reinicie.</p></div>
+          </li>
+          <li>
+            <span class="pasos__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="5" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="19" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 8.5l-4 7M13.5 8.5l4 7" stroke="currentColor" stroke-width="1.8"/></svg></span>
+            <div><small>02</small><h3>El supervisor delega</h3><p>Decide quién trabaja: el investigador busca en el manual y en los pedidos, el analista calcula.</p></div>
+          </li>
+          <li>
+            <span class="pasos__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12l4 4 10-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <div><small>03</small><h3>Vos aprobás lo sensible</h3><p>Reembolsos, cancelaciones o un turno muy caro pausan el grafo hasta que una persona decida.</p></div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ============================ CONVERSACIÓN ============================ -->
+      <section class="conversacion" id="vista-conversacion" hidden>
+        <header class="conversacion__cabecera">
+          <div>
+            <h2 id="conv-titulo">Conversación</h2>
+            <p class="meta" id="conv-meta"></p>
+          </div>
+          <div class="conversacion__mascota" id="mascota-conv"></div>
+        </header>
+        <div class="hilo" id="hilo" aria-live="polite"></div>
+        <form class="compositor" id="form-conv">
+          <textarea id="texto-conv" rows="1" maxlength="4000" placeholder="Seguí la conversación…" required></textarea>
+          <button class="boton boton--oscuro boton--redondo" type="submit" aria-label="Enviar">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="aviso" id="aviso" role="status" hidden></div>
+
+  <script src="mascota.js?v=2"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

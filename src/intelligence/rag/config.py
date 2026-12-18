@@ -127,6 +127,10 @@ def contador_tokens(perfil: PerfilEmbeddings) -> Callable[[str], int]:
     from tokenizers import Tokenizer
 
     tokenizer = Tokenizer.from_pretrained(nombre)
-    tokenizer.no_truncation()  # el tokenizer.json de e5 trae truncado a 512: acá hay que contar todo
+    if tokenizer.truncation is not None:  # el tokenizer.json de e5 trae truncado a 512: acá hay que contar todo
+        if hasattr(tokenizer, "no_truncation"):
+            tokenizer.no_truncation()
+        else:  # tokenizers >= 1.0
+            tokenizer.truncation = None
     # strip(): transformers no cuenta el "▁" suelto que deja un salto de línea al final
     return lambda texto: len(tokenizer.encode(texto.strip(), add_special_tokens=False).ids)

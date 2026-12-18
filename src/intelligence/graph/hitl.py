@@ -1,4 +1,4 @@
-"""Human-in-the-loop: qué tareas son críticas, el nodo que pausa el grafo y el endpoint que lo reanuda.
+"""Human-in-the-loop: qué tareas son críticas y los nodos que pausan el grafo y ejecutan la acción.
 
 Una tarea es crítica en dos casos:
 
@@ -11,7 +11,7 @@ Una tarea es crítica en dos casos:
 
 `interrupt()` guarda el estado en el checkpointer (Redis) y corta la ejecución. El worker marca el job
 como WAITING_APPROVAL y libera el worker: la tarea no ocupa nada mientras espera. `POST /tasks/{id}/approve`
-encola la reanudación, que corre `Command(resume=decision)` sobre el mismo `thread_id`.
+(en `api/main.py`) encola la reanudación, que corre `Command(resume=decision)` sobre el mismo `thread_id`.
 """
 
 from __future__ import annotations
@@ -22,15 +22,14 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any, Literal, TypedDict
 
-from fastapi import APIRouter, HTTPException, Request
 from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END
 from langgraph.types import Command, interrupt
-from pydantic import BaseModel, Field
 
 from intelligence.graph.state import texto
 from intelligence.agents.tools import _base, _total
+from intelligence.schemas import Decision
 
 TipoAccion = Literal["reembolso", "cancelacion"]
 Motivo = Literal["accion", "costo"]
@@ -78,12 +77,8 @@ def _pesos(monto: int | None) -> str:
 # --------------------------------------------------------------------------- nodo del grafo
 
 
-class Decision(BaseModel):
-    """Lo que manda la persona que revisa. También es el valor con el que se reanuda el `interrupt`."""
-
-    aprobado: bool
-    comentario: str = Field(default="", max_length=500)
-    revisor: str = Field(default="anonimo", max_length=80)
+def _tokens_del_turno(state: dict[str, Any]) -> int:
+    return state.get("tokens", 0) - state.get("tokens_inicio_turno", 0)
 
 
 def solicitud(state: dict[str, Any], presupuesto: int) -> dict[str, Any]:
@@ -101,9 +96,9 @@ def solicitud(state: dict[str, Any], presupuesto: int) -> dict[str, Any]:
         }
     return {
         "motivo": "costo",
-        "mensaje": (f"La tarea ya usó {state.get('tokens', 0)} tokens y superó el presupuesto de {presupuesto}. "
+        "mensaje": (f"La tarea ya usó {_tokens_del_turno(state)} tokens y superó el presupuesto de {presupuesto}. "
                     f"El supervisor quiere delegar en '{state['next_agent']}'. ¿Se autoriza seguir?"),
-        "tokens": state.get("tokens", 0),
+        "tokens": _tokens_del_turno(state),
         "presupuesto": presupuesto,
         "siguiente": state["next_agent"],
         "instruccion": state.get("instruccion_actual", ""),
@@ -117,7 +112,8 @@ def crear_nodo_aprobacion(presupuesto: int) -> Callable[..., Awaitable[Command]]
         # Al reanudar, el nodo se ejecuta otra vez desde el principio e interrupt() devuelve la decisión.
         # Por eso todo lo anterior a esta línea no tiene efectos secundarios.
         decision = Decision.model_validate(interrupt(pedido))
-        registro = {"motivo": pedido["motivo"], "aprobado": decision.aprobado, "comentario": decision.comentario,
+        registro = {"turno": state.get("turno", 1), "motivo": pedido["motivo"], "aprobado": decision.aprobado,
+                    "comentario": decision.comentario,
                     "revisor": decision.revisor, "fecha": datetime.now(UTC).isoformat(timespec="seconds")}
 
         if pedido["motivo"] == "accion":
@@ -131,7 +127,7 @@ def crear_nodo_aprobacion(presupuesto: int) -> Callable[..., Awaitable[Command]]
 
         if decision.aprobado:
             return Command(goto=state["next_agent"], update={"aprobaciones": [registro], "costo_aprobado": True})
-        aviso = f"El revisor no autorizó seguir gastando tokens ({state.get('tokens', 0)} usados); se cierra con lo disponible."
+        aviso = f"El revisor no autorizó seguir gastando tokens ({_tokens_del_turno(state)} usados); se cierra con lo disponible."
         return Command(goto="sintesis", update={"aprobaciones": [registro], "advertencias": [aviso]})
 
     return aprobacion_humana
@@ -144,7 +140,9 @@ def crear_nodo_ejecucion(ejecutor: Ejecutor) -> Callable[..., Awaitable[dict[str
     """Nodo con efectos secundarios: solo se llega acá desde `aprobacion_humana` con aprobado=True."""
 
     async def ejecutar_accion(state: dict[str, Any], config: RunnableConfig) -> dict[str, Any]:
-        job_id = config["configurable"]["thread_id"]
+        # Idempotencia por job (turno), no por conversación: en una misma conversación se puede aprobar
+        # más de una acción, pero un mismo job nunca ejecuta la suya dos veces.
+        job_id = config["configurable"].get("job_id") or config["configurable"]["thread_id"]
         resultado = await ejecutor(state["accion"], state["aprobaciones"][-1], job_id)
         aviso = AIMessage(f"Acción ejecutada: {state['accion']['tipo']} de {state['accion']['pedido_id']} "
                           f"({resultado['estado']}).", name="ejecutar_accion")
@@ -170,20 +168,3 @@ def crear_ejecutor_redis(redis: Any) -> Ejecutor:
         return {**json.loads(await redis.get(clave)), "estado": "ya_ejecutada"}
 
     return ejecutar
-
-
-# --------------------------------------------------------------------------- endpoint
-
-router = APIRouter(tags=["human-in-the-loop"])
-
-
-@router.post("/tasks/{job_id}/approve", status_code=202)
-async def aprobar(job_id: str, decision: Decision, request: Request) -> dict[str, Any]:
-    """Aprueba o rechaza una tarea pausada. No espera al grafo: encola la reanudación y vuelve enseguida."""
-    jobs = request.app.state.jobs
-    resultado = await jobs.reanudar(job_id, decision.model_dump())
-    if resultado == "no_existe":
-        raise HTTPException(404, "job_id no encontrado")
-    if resultado == "no_espera":
-        raise HTTPException(409, "La tarea no está esperando aprobación")
-    return {"job_id": job_id, "status": "PENDING", "decision": decision.model_dump()}

@@ -19,15 +19,16 @@ import json
 import os
 import unicodedata
 from functools import cache
-from typing import Any, Literal
+from typing import Any
 
 from langchain_core.tools import BaseTool, tool
 
+from intelligence.agents.contracts import (BuscarClienteInput, BuscarClienteOutput, BuscarPedidosInput,
+                                           BuscarPedidosOutput, ConsultarRunbookInput, ConsultarRunbookOutput,
+                                           DetallePedidoInput, DetallePedidoOutput, EstadoPedido)
+
 from intelligence.paths import BASE_PEDIDOS, DATA_DIR  # noqa: E402  (data/ = runbooks compartidos con el RAG)
 LATENCIA_SIMULADA_S = 0.05  # simula el viaje de ida y vuelta a la base
-
-EstadoPedido = Literal["preparando", "en_transito", "demorado", "entregado", "cancelado"]
-
 
 # --------------------------------------------------------------------------- datos
 
@@ -92,7 +93,7 @@ fallas.desde_entorno()
 # --------------------------------------------------------------------------- herramientas
 
 
-@tool
+@tool(args_schema=BuscarClienteInput)
 async def buscar_cliente(nombre: str) -> dict[str, Any]:
     """Busca clientes de Cordillera Logística por nombre (o parte del nombre) y devuelve su cliente_id.
 
@@ -120,18 +121,18 @@ async def buscar_cliente(nombre: str) -> dict[str, Any]:
     exactos = [c for c in clientes if _normalizar(c["nombre"]) == buscado]
     coincidencias = exactos or [c for c in clientes if buscado in _normalizar(c["nombre"])]
     if coincidencias:
-        return {"coincidencias": coincidencias}
+        return BuscarClienteOutput(coincidencias=coincidencias).model_dump(exclude_none=True)
 
     nombres = {_normalizar(c["nombre"]): c["nombre"] for c in clientes}
     parecidos = difflib.get_close_matches(buscado, list(nombres), n=3, cutoff=0.6)
-    return {
-        "coincidencias": [],
-        "error": f"No hay ningún cliente llamado '{nombre}'.",
-        "sugerencias": [nombres[p] for p in parecidos],
-    }
+    return BuscarClienteOutput(
+        coincidencias=[],
+        error=f"No hay ningún cliente llamado '{nombre}'.",
+        sugerencias=[nombres[p] for p in parecidos],
+    ).model_dump()
 
 
-@tool
+@tool(args_schema=BuscarPedidosInput)
 async def buscar_pedidos(cliente_id: int, estado: EstadoPedido | None = None) -> dict[str, Any]:
     """Consulta en la base de datos los pedidos de UN cliente: cantidad, monto total y lista resumida.
 
@@ -163,22 +164,21 @@ async def buscar_pedidos(cliente_id: int, estado: EstadoPedido | None = None) ->
         (p for p in _base()["pedidos"] if p["cliente_id"] == cliente_id and (estado is None or p["estado"] == estado)),
         key=lambda p: p["fecha"],
     )
-    return {
-        "cliente_id": cliente_id,
-        "cliente": cliente["nombre"],
-        "filtro_estado": estado,
-        "pedidos": len(pedidos),
-        "total": sum(_total(p) for p in pedidos if p["estado"] != "cancelado"),
-        "cancelados": sum(p["estado"] == "cancelado" for p in pedidos),
-        "moneda": "ARS",
-        "detalle": [
+    return BuscarPedidosOutput(
+        cliente_id=cliente_id,
+        cliente=cliente["nombre"],
+        filtro_estado=estado,
+        pedidos=len(pedidos),
+        total=sum(_total(p) for p in pedidos if p["estado"] != "cancelado"),
+        cancelados=sum(p["estado"] == "cancelado" for p in pedidos),
+        detalle=[
             {"pedido_id": p["pedido_id"], "fecha": p["fecha"], "estado": p["estado"], "total": _total(p)}
             for p in pedidos
         ],
-    }
+    ).model_dump()
 
 
-@tool
+@tool(args_schema=DetallePedidoInput)
 async def detalle_pedido(pedido_id: str) -> dict[str, Any]:
     """Devuelve el detalle completo de UN pedido: productos, cantidades, precios, total, estado y código de envío.
 
@@ -206,10 +206,10 @@ async def detalle_pedido(pedido_id: str) -> dict[str, Any]:
             "para ver los pedidos válidos del cliente."
         )
     cliente = next(c for c in _base()["clientes"] if c["cliente_id"] == pedido["cliente_id"])
-    return {**pedido, "cliente": cliente["nombre"], "total": _total(pedido), "moneda": "ARS"}
+    return DetallePedidoOutput(**pedido, cliente=cliente["nombre"], total=_total(pedido)).model_dump()
 
 
-@tool
+@tool(args_schema=ConsultarRunbookInput)
 async def consultar_runbook(consulta: str) -> dict[str, Any]:
     """Búsqueda técnica en los runbooks operativos de la plataforma Atlas (alertas y procedimientos).
 
@@ -237,7 +237,7 @@ async def consultar_runbook(consulta: str) -> dict[str, Any]:
 
     puntuados = sorted(((puntaje(rb), rb) for rb in _runbooks()), key=lambda x: -x[0])
     campos = ("id", "titulo", "codigo_alerta", "servicio", "contenido")
-    return {"resultados": [{k: rb[k] for k in campos} for p, rb in puntuados[:2] if p > 0]}
+    return ConsultarRunbookOutput(resultados=[{k: rb[k] for k in campos} for p, rb in puntuados[:2] if p > 0]).model_dump()
 
 
 HERRAMIENTAS: list[BaseTool] = [buscar_cliente, buscar_pedidos, detalle_pedido, consultar_runbook]

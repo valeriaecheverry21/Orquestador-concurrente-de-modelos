@@ -4,11 +4,15 @@ Claves en Redis:
 
 | Clave | Tipo | Contenido |
 |---|---|---|
-| `job:{id}` | hash | status, consulta, fechas, intentos, progreso, result / interrupt / error (JSON) |
+| `job:{id}` | hash | status, consulta, conversation_id, fechas, intentos, progreso, result / interrupt / error |
 | `jobs:index` | zset | ids por fecha de creación (para `GET /tasks`) |
 | `jobs:queue` | list | mensajes `{"job_id", "tipo": "start" | "resume", "decision"}` en orden FIFO |
 | `jobs:processing:{worker}` | list | mensajes que ese proceso está ejecutando (cola confiable) |
-| `checkpoint:*` | JSON | checkpoints de LangGraph (`AsyncRedisSaver`), uno por paso del grafo |
+| `checkpoint:*` | JSON | checkpoints de LangGraph (`AsyncRedisSaver`), uno por paso, por `thread_id` |
+| `conv:{id}`, `convs:index` | hash, zset | conversaciones (ver `conversations.py`) |
+
+Cada job es un turno del grafo sobre un `thread_id`: el de su conversación, o su propio job_id si se creó
+con `POST /tasks` (consulta suelta, conversación de un solo turno).
 
 Ciclo de vida de un job:
 
@@ -49,10 +53,10 @@ from intelligence.observability import tracing as observability
 from intelligence.config import Settings, settings
 from intelligence.graph.builder import build_grafo_api, config_job, entrada, redis_checkpointer, resumen_estado
 from intelligence.graph.hitl import crear_ejecutor_redis
+from intelligence.schemas import PedidoAprobacion, ResultadoTurno, Status
 
 logger = logging.getLogger("api.worker")
 
-Status = Literal["PENDING", "RUNNING", "WAITING_APPROVAL", "DONE", "FAILED"]
 CAMPOS_JSON = ("result", "interrupt", "error", "decision")
 
 
@@ -79,17 +83,27 @@ class JobStore:
     def clave(job_id: str) -> str:
         return f"job:{job_id}"
 
-    async def crear(self, consulta: str, *, simular_falla: bool = False) -> dict[str, Any]:
-        job_id = str(uuid.uuid4())
+    @staticmethod
+    def nuevo(consulta: str, *, simular_falla: bool = False, conversation_id: str | None = None) -> dict[str, Any]:
         momento = ahora()
-        job = {"job_id": job_id, "status": "PENDING", "consulta": consulta, "simular_falla": int(simular_falla),
-               "created_at": momento, "updated_at": momento, "intentos": 0, "progreso": "en cola"}
+        return {"job_id": str(uuid.uuid4()), "status": "PENDING", "consulta": consulta,
+                "conversation_id": conversation_id or "", "simular_falla": int(simular_falla),
+                "created_at": momento, "updated_at": momento, "intentos": 0, "progreso": "en cola"}
+
+    def encolar(self, pipe: Any, job: dict[str, Any]) -> None:
+        """Agrega a la transacción `pipe` el alta del job y su mensaje en la cola."""
+        job_id = job["job_id"]
+        pipe.hset(self.clave(job_id), mapping=job)
+        pipe.expire(self.clave(job_id), self.ttl)
+        pipe.zadd(self.INDICE, {job_id: datetime.now(UTC).timestamp()})
+        pipe.rpush(self.COLA, json.dumps({"job_id": job_id, "tipo": "start"}))
+
+    async def crear(self, consulta: str, *, simular_falla: bool = False) -> dict[str, Any]:
+        """Consulta suelta (`POST /tasks`): un job que es, a la vez, una conversación de un turno."""
+        job = self.nuevo(consulta, simular_falla=simular_falla)
         # Transacción: el estado existe antes de que algún worker pueda leer el mensaje de la cola.
         async with self.redis.pipeline(transaction=True) as pipe:
-            pipe.hset(self.clave(job_id), mapping=job)
-            pipe.expire(self.clave(job_id), self.ttl)
-            pipe.zadd(self.INDICE, {job_id: datetime.now(UTC).timestamp()})
-            pipe.rpush(self.COLA, json.dumps({"job_id": job_id, "tipo": "start"}))
+            self.encolar(pipe, job)
             await pipe.execute()
         return job
 
@@ -102,6 +116,7 @@ class JobStore:
                 datos[campo] = json.loads(datos[campo])
         datos["intentos"] = int(datos.get("intentos", 0))
         datos["simular_falla"] = datos.get("simular_falla") == "1"
+        datos["conversation_id"] = datos.get("conversation_id") or None
         return datos
 
     async def actualizar(self, job_id: str, **campos: Any) -> None:
@@ -112,7 +127,8 @@ class JobStore:
     async def listar(self, limite: int = 20) -> list[dict[str, Any]]:
         ids = await self.redis.zrevrange(self.INDICE, 0, limite - 1)
         jobs = [await self.get(i) for i in ids]
-        return [{k: j.get(k) for k in ("job_id", "status", "consulta", "created_at", "updated_at", "progreso")}
+        return [{k: j.get(k) for k in ("job_id", "status", "consulta", "conversation_id", "created_at", "updated_at",
+                                       "progreso")}
                 for j in jobs if j]
 
     async def reanudar(self, job_id: str, decision: dict[str, Any]) -> Literal["ok", "no_existe", "no_espera"]:
@@ -195,25 +211,34 @@ class Worker:
 
     async def _ejecutar(self, job: dict[str, Any], mensaje: dict[str, Any]) -> tuple[Status, dict[str, Any]]:
         job_id = job["job_id"]
-        config = config_job(job_id, simular_falla=job["simular_falla"])
+        config = config_job(job["conversation_id"] or job_id, job_id=job_id, simular_falla=job["simular_falla"])
+        ejecutar = True
         if mensaje["tipo"] == "resume":
             entrada_grafo: Any = Command(resume=mensaje["decision"])
         else:
             previo = await self.grafo.aget_state(config)
-            # Si ya hay checkpoints, el worker se cayó a mitad de camino: con None, LangGraph sigue desde
-            # el último paso guardado en Redis en lugar de empezar de cero.
-            entrada_grafo = None if previo.values else entrada(job["consulta"])
+            if previo.values.get("job_id") == job_id:
+                # Este turno ya había empezado y el worker se cayó a mitad de camino: con None, LangGraph
+                # sigue desde el último paso guardado en Redis en lugar de repetir lo hecho.
+                entrada_grafo, ejecutar = None, bool(previo.next)
+            else:
+                # Turno nuevo sobre la conversación: el checkpointer aporta todo lo anterior.
+                entrada_grafo = entrada(job["consulta"], job_id)
 
-        async for evento in self.grafo.astream(entrada_grafo, config, stream_mode="updates"):
-            nodos = [n for n in evento if not n.startswith("__")]
-            if nodos:
-                await self.jobs.actualizar(job_id, progreso=f"terminó {', '.join(nodos)}")
+        if ejecutar:
+            async for evento in self.grafo.astream(entrada_grafo, config, stream_mode="updates"):
+                nodos = [n for n in evento if not n.startswith("__")]
+                if nodos:
+                    await self.jobs.actualizar(job_id, progreso=f"terminó {', '.join(nodos)}")
 
         estado = await self.grafo.aget_state(config)
+        # Contratos Pydantic en la salida: lo que se guarda (y lo que devuelve la API) está validado.
         if estado.interrupts:
-            pedido = estado.interrupts[0].value
-            return "WAITING_APPROVAL", {"interrupt": pedido, "progreso": f"esperando aprobación ({pedido['motivo']})"}
-        return "DONE", {"result": resumen_estado(estado.values), "progreso": "terminado"}
+            pedido = PedidoAprobacion.model_validate(estado.interrupts[0].value)
+            return "WAITING_APPROVAL", {"interrupt": pedido.model_dump(mode="json"),
+                                        "progreso": f"esperando aprobación ({pedido.motivo})"}
+        resultado = ResultadoTurno.model_validate(resumen_estado(estado.values))
+        return "DONE", {"result": resultado.model_dump(mode="json"), "progreso": "terminado"}
 
     async def bucle(self, n: int) -> None:
         logger.info("Worker %d escuchando %s", n, JobStore.COLA)

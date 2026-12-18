@@ -19,6 +19,7 @@ from langchain_core.tools import BaseTool, tool
 from langgraph.graph.state import CompiledStateGraph
 from langchain.agents import create_agent
 
+from intelligence.agents.contracts import BuscarManualInput, BuscarManualOutput
 from intelligence.agents.tools import buscar_cliente, buscar_pedidos, consultar_runbook, detalle_pedido
 
 # Buscador asíncrono de la Vector DB, p. ej. `RAGSystem.abuscar` (Pinecone con su cliente asyncio).
@@ -45,7 +46,7 @@ Formato de respuesta (en español):
 def crear_buscar_manual(buscar: Buscador) -> BaseTool:
     """Envuelve un buscador asíncrono (p. ej. `RAGSystem.abuscar`) como herramienta del investigador."""
 
-    @tool
+    @tool(args_schema=BuscarManualInput)
     async def buscar_manual(consulta: str) -> dict[str, Any]:
         """Busca en el manual técnico y los runbooks de Atlas (búsqueda híbrida BM25 + Pinecone).
 
@@ -59,10 +60,10 @@ def crear_buscar_manual(buscar: Buscador) -> BaseTool:
         """
         # Todo async: la parte vectorial usa el cliente PineconeAsyncio de langchain-pinecone.
         documentos = await buscar(consulta)
-        return {"fragmentos": [
+        return BuscarManualOutput(fragmentos=[
             {"fuente": d.metadata.get("doc_id"), "seccion": d.metadata.get("seccion"), "contenido": d.page_content}
             for d in documentos
-        ]}
+        ]).model_dump()
 
     return buscar_manual
 

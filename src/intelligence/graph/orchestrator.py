@@ -39,7 +39,8 @@ from intelligence.agents import crear_analista, crear_investigador, crear_superv
 from intelligence.agents.researcher import Buscador
 from intelligence.rag.retriever import RAGSystem
 from intelligence.agents.supervisor import consulta_usuario
-from intelligence.graph.state import Contribucion, Destino, Especialista, OrquestadorState, ultimo_aporte, veces
+from intelligence.graph.state import (Contribucion, Destino, Especialista, OrquestadorState, Turno, contexto_conversacion,
+                                      ultimo_aporte, veces)
 
 logger = logging.getLogger("orquestador")
 
@@ -107,14 +108,18 @@ def _nodo_especialista(agente: Especialista, react: CompiledStateGraph) -> Calla
 def crear_sintesis(model: BaseChatModel) -> Callable[..., Any]:
     async def sintesis(state: OrquestadorState) -> dict[str, Any]:
         contribuciones = state.get("contribuciones", [])
-        bloques = [f"CONSULTA DEL USUARIO:\n{consulta_usuario(state)}"]
+        consulta = consulta_usuario(state)
+        previa = contexto_conversacion(state)
+        bloques = ([f"CONVERSACIÓN PREVIA (solo para entender referencias):\n{previa}"] if previa else []) + [
+            f"CONSULTA DEL USUARIO:\n{consulta}"]
         for agente in ("investigador", "analista"):
             aporte = ultimo_aporte(contribuciones, agente)  # type: ignore[arg-type]
             bloques.append(f"APORTE DEL {agente.upper()}:\n" + (aporte["resultado"] if aporte else "(no intervino)"))
         if state.get("advertencias"):
             bloques.append("ADVERTENCIAS:\n" + "\n".join(f"- {a}" for a in state["advertencias"]))
-        respuesta = await model.ainvoke([SystemMessage(PROMPT_SINTESIS), HumanMessage("\n\n".join(bloques))])
-        return {"messages": [AIMessage(texto(respuesta), name="sintesis")], "task_completed": True}
+        respuesta = texto(await model.ainvoke([SystemMessage(PROMPT_SINTESIS), HumanMessage("\n\n".join(bloques))]))
+        turno: Turno = {"turno": state.get("turno") or 1, "consulta": consulta, "respuesta": respuesta}
+        return {"messages": [AIMessage(respuesta, name="sintesis")], "task_completed": True, "historial": [turno]}
 
     return sintesis
 
@@ -147,7 +152,7 @@ def build_orquestador(
 
 def estado_inicial(consulta: str) -> dict[str, Any]:
     return {"messages": [HumanMessage(consulta)], "contribuciones": [], "decisiones": [], "advertencias": [],
-            "pasos": 0, "task_completed": False, "instruccion_actual": ""}
+            "pasos": 0, "task_completed": False, "instruccion_actual": "", "turno": 1, "historial": []}
 
 
 async def ejecutar(grafo: CompiledStateGraph, consulta: str) -> AsyncIterator[tuple[str, dict[str, Any]]]:

@@ -21,6 +21,10 @@ from typing import Any, Literal
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 from langgraph.graph.state import CompiledStateGraph
+
+from intelligence.agents.contracts import (CalcularInput, CalcularOutput, EstadisticasInput, EstadisticasOutput,
+                                           PorcentajeInput, PorcentajeOutput, ValidarPedidosInput,
+                                           ValidarPedidosOutput)
 from langchain.agents import create_agent
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -73,7 +77,7 @@ def evaluar(expresion: str) -> float:
     return nodo(arbol.body)
 
 
-@tool
+@tool(args_schema=CalcularInput)
 def calcular(expresion: str) -> dict[str, Any]:
     """Calcula una expresión aritmética. Admite + - * / // % **, paréntesis y round, abs, min, max, sqrt.
 
@@ -87,10 +91,10 @@ def calcular(expresion: str) -> dict[str, Any]:
         resultado = evaluar(expresion)
     except ZeroDivisionError as e:
         raise ValueError("División por cero.") from e
-    return {"expresion": expresion, "resultado": round(resultado, 6)}
+    return CalcularOutput(expresion=expresion, resultado=round(resultado, 6)).model_dump()
 
 
-@tool
+@tool(args_schema=EstadisticasInput)
 def estadisticas(valores: list[float]) -> dict[str, Any]:
     """Estadística descriptiva de una lista de números (p. ej. los totales de los pedidos).
 
@@ -103,18 +107,18 @@ def estadisticas(valores: list[float]) -> dict[str, Any]:
     """
     if not valores:
         raise ValueError("La lista de valores está vacía.")
-    return {
-        "n": len(valores),
-        "suma": round(math.fsum(valores), 6),
-        "promedio": round(statistics.fmean(valores), 6),
-        "mediana": statistics.median(valores),
-        "minimo": min(valores),
-        "maximo": max(valores),
-        "desvio": round(statistics.stdev(valores), 6) if len(valores) > 1 else 0.0,
-    }
+    return EstadisticasOutput(
+        n=len(valores),
+        suma=round(math.fsum(valores), 6),
+        promedio=round(statistics.fmean(valores), 6),
+        mediana=statistics.median(valores),
+        minimo=min(valores),
+        maximo=max(valores),
+        desvio=round(statistics.stdev(valores), 6) if len(valores) > 1 else 0.0,
+    ).model_dump()
 
 
-@tool
+@tool(args_schema=PorcentajeInput)
 def porcentaje(parte: float, total: float) -> dict[str, Any]:
     """Qué porcentaje del total representa una parte (p. ej. el pedido más grande sobre el total gastado).
 
@@ -127,7 +131,7 @@ def porcentaje(parte: float, total: float) -> dict[str, Any]:
     """
     if total == 0:
         raise ValueError("El total es cero: no se puede calcular el porcentaje.")
-    return {"parte": parte, "total": total, "porcentaje": round(parte / total * 100, 2)}
+    return PorcentajeOutput(parte=parte, total=total, porcentaje=round(parte / total * 100, 2)).model_dump()
 
 
 class PedidoResumen(BaseModel):
@@ -142,7 +146,7 @@ class PedidoResumen(BaseModel):
 _LISTA_PEDIDOS = TypeAdapter(list[PedidoResumen])
 
 
-@tool
+@tool(args_schema=ValidarPedidosInput)
 def validar_pedidos(pedidos_json: str) -> dict[str, Any]:
     """Valida una lista de pedidos contra el esquema {pedido_id "PED-XXXX", fecha AAAA-MM-DD, estado, total >= 0}.
 
@@ -159,25 +163,27 @@ def validar_pedidos(pedidos_json: str) -> dict[str, Any]:
     try:
         datos = json.loads(pedidos_json)
     except json.JSONDecodeError as e:
-        return {"valido": False, "pedidos": 0, "errores": [f"JSON mal formado: {e.msg}"], "por_estado": {}}
+        return ValidarPedidosOutput(valido=False, pedidos=0, errores=[f"JSON mal formado: {e.msg}"],
+                                    por_estado={}).model_dump()
     if isinstance(datos, dict) and isinstance(datos.get("detalle"), list):
         datos = datos["detalle"]  # aceptan también la salida completa de buscar_pedidos
     try:
         pedidos = _LISTA_PEDIDOS.validate_python(datos)
     except ValidationError as e:
         errores = [f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()]
-        return {"valido": False, "pedidos": len(datos) if isinstance(datos, list) else 0, "errores": errores, "por_estado": {}}
+        return ValidarPedidosOutput(valido=False, pedidos=len(datos) if isinstance(datos, list) else 0,
+                                    errores=errores, por_estado={}).model_dump()
     ids = [p.pedido_id for p in pedidos]
     duplicados = sorted({i for i in ids if ids.count(i) > 1})
     por_estado: dict[str, int] = {}
     for p in pedidos:
         por_estado[p.estado] = por_estado.get(p.estado, 0) + 1
-    return {
-        "valido": not duplicados,
-        "pedidos": len(pedidos),
-        "errores": [f"pedido_id duplicado: {i}" for i in duplicados],
-        "por_estado": por_estado,
-    }
+    return ValidarPedidosOutput(
+        valido=not duplicados,
+        pedidos=len(pedidos),
+        errores=[f"pedido_id duplicado: {i}" for i in duplicados],
+        por_estado=por_estado,
+    ).model_dump()
 
 
 HERRAMIENTAS_ANALISTA: list[BaseTool] = [calcular, estadisticas, porcentaje, validar_pedidos]

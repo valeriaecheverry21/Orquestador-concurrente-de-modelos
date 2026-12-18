@@ -23,7 +23,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from intelligence.graph.state import ESPECIALISTAS, Contribucion, Decision, Destino, OrquestadorState, Rubrica, veces
+from intelligence.graph.state import (ESPECIALISTAS, Contribucion, Decision, Destino, OrquestadorState, Rubrica,
+                                      contexto_conversacion, veces)
 
 logger = logging.getLogger("orquestador")
 
@@ -56,7 +57,11 @@ Cómo decidir:
 - Cada especialista puede intervenir como máximo {max_iter} veces: no pidas refinamientos menores.
 
 La instrucción tiene que entenderse sola: el especialista no ve la conversación ni los otros aportes
-(salvo el analista, que ve el último aporte del investigador). Escribila en español."""
+(salvo el analista, que ve el último aporte del investigador). Escribila en español.
+
+Si hay CONVERSACIÓN PREVIA, la consulta puede referirse a ella ("¿y el otro cliente?", "ese pedido"):
+resolvé la referencia y escribí en la instrucción los nombres, ids y datos concretos. Los datos de turnos
+anteriores sirven de contexto, pero si la consulta necesita números hay que pedirlos y calcularlos de nuevo."""
 
 
 class RubricaLLM(BaseModel):
@@ -101,8 +106,10 @@ def mensajes_supervisor(state: OrquestadorState) -> list[BaseMessage]:
     contribuciones = state.get("contribuciones", [])
     paso = state.get("pasos", 0) + 1
     presupuesto = ", ".join(f"{a}: {veces(contribuciones, a)}/{MAX_ITERACIONES}" for a in ESPECIALISTAS)
+    previa = contexto_conversacion(state)
     cuerpo = (
-        f"CONSULTA DEL USUARIO:\n{consulta_usuario(state)}\n\n"
+        (f"CONVERSACIÓN PREVIA:\n{previa}\n\n" if previa else "")
+        + f"CONSULTA DEL USUARIO:\n{consulta_usuario(state)}\n\n"
         f"APORTES HASTA AHORA:\n{_resumen_aportes(contribuciones)}\n\n"
         f"PRESUPUESTO: decisión {paso} de {MAX_PASOS}; intervenciones usadas → {presupuesto}."
     )

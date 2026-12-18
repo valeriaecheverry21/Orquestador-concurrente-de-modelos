@@ -80,7 +80,7 @@ def error_handler(status: int, body: dict, counter: list[int] | None = None):
 
 
 def make(provider: str, handler, **cfg) -> AsyncLLMManager:
-    config = ModelConfig(provider=provider, retry_base_delay=0, **cfg)
+    config = ModelConfig(provider=provider, model="modelo-de-prueba", retry_base_delay=0, **cfg)
     return AsyncLLMManager(config, api_key="test-key",
                            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)))
 
@@ -93,13 +93,20 @@ class SchemaTests(unittest.TestCase):
     def test_temperatura_fuera_de_rango(self):
         for t in (-0.1, 2.1):
             with self.assertRaises(ValidationError):
-                ModelConfig(provider="openai", temperature=t)
+                ModelConfig(provider="openai", model="m", temperature=t)
 
     def test_max_tokens_y_proveedor(self):
         with self.assertRaises(ValidationError):
-            ModelConfig(provider="openai", max_tokens=0)
+            ModelConfig(provider="openai", model="m", max_tokens=0)
         with self.assertRaises(ValidationError):
-            ModelConfig(provider="proveedor-inexistente")
+            ModelConfig(provider="proveedor-inexistente", model="m")
+
+    def test_modelo_obligatorio(self):
+        # El nombre del modelo no tiene valor por defecto en el código: tiene que venir del entorno.
+        with self.assertRaises(ValidationError):
+            ModelConfig(provider="openai")
+        with self.assertRaises(ValidationError):
+            ModelConfig(provider="openai", model="")
 
     def test_mensaje_vacio(self):
         with self.assertRaises(ValidationError):
@@ -181,7 +188,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(chunks[-1].error.type, ErrorType.CONNECTION)
 
     async def test_falta_api_key(self):
-        m = AsyncLLMManager(ModelConfig(provider="anthropic"), api_key="")
+        m = AsyncLLMManager(ModelConfig(provider="anthropic", model="m"), api_key="")
         m.client._sdk = None  # simula que no hay clave en el entorno
         r = await m.generate("hola")
         self.assertEqual(r.error.type, ErrorType.CONFIG)

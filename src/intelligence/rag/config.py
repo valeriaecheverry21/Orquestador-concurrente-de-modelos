@@ -49,8 +49,6 @@ PERFILES: dict[str, PerfilEmbeddings] = {
                               "hf:intfloat/multilingual-e5-small"),
 }
 
-DEFAULT_INDEX_NAME = "manual-atlas"
-DEFAULT_NAMESPACE = "manual-atlas-v1"
 TOP_K = 5
 
 
@@ -66,12 +64,20 @@ def pinecone_api_key() -> str:
     return clave
 
 
+def _requerida(nombre: str, para_que: str) -> str:
+    valor = _env(nombre)
+    if not valor:
+        raise RuntimeError(f"Falta {nombre} en el .env ({para_que}). Ver .env.example.")
+    return valor
+
+
+# Sin valores por defecto en el código: el índice y el namespace salen siempre del entorno.
 def index_name() -> str:
-    return _env("INDEX_NAME", DEFAULT_INDEX_NAME)
+    return _requerida("INDEX_NAME", "nombre del índice de Pinecone")
 
 
 def namespace() -> str:
-    return _env("PINECONE_NAMESPACE", DEFAULT_NAMESPACE)
+    return _requerida("PINECONE_NAMESPACE", "namespace del índice donde están los chunks")
 
 
 def cloud() -> str:

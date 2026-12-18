@@ -1,9 +1,9 @@
 """Pipeline de ingesta a Pinecone: carga → chunking → embeddings → upsert con metadatos.
 
 Uso:
-    python ingesta_pinecone.py             # crea el índice si falta y sube/actualiza ./data
-    python ingesta_pinecone.py --rebuild   # vacía el namespace antes de subir
-    python ingesta_pinecone.py --dry-run   # solo muestra los chunks y sus metadatos (no llama a ninguna API)
+    python -m intelligence.rag.ingest             # crea el índice si falta y sube/actualiza ./data
+    python -m intelligence.rag.ingest --rebuild   # vacía el namespace antes de subir
+    python -m intelligence.rag.ingest --dry-run   # solo muestra los chunks y sus metadatos (no llama a ninguna API)
 
 Formatos admitidos en ./data:
 - `.md`   → un documento por archivo (categoría y etiquetas según CATALOGO_MARKDOWN).

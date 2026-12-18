@@ -1,9 +1,9 @@
 """Evaluación del recuperador con un golden set: Precision@k y Recall@k (más MRR como referencia).
 
 Uso:
-    python evaluate.py                 # contra el índice de Pinecone
-    python evaluate.py --local         # sin Pinecone (vectores en memoria, modelo local)
-    python evaluate.py --k 3 --salida resultados.json
+    python -m intelligence.rag.evaluate                 # contra el índice de Pinecone
+    python -m intelligence.rag.evaluate --local         # sin Pinecone (vectores en memoria, modelo local)
+    python -m intelligence.rag.evaluate --k 3 --salida resultados.json
 
 Definiciones (por pregunta; el reporte muestra el promedio):
 - Recall@k:    1 si el documento esperado aparece entre los k chunks recuperados, 0 si no.

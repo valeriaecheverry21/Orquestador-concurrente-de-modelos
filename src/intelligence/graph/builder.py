@@ -26,7 +26,6 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any, Literal
 
 from langchain_core.callbacks import get_usage_metadata_callback
-from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -35,6 +34,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from intelligence.graph.state import texto
 from intelligence.agents import crear_analista, crear_investigador, crear_supervisor
+from intelligence.agents.researcher import Buscador
 from intelligence.agents.supervisor import consulta_usuario
 from intelligence.graph.orchestrator import _nodo_especialista, crear_sintesis, estado_inicial
 from intelligence.graph.state import OrquestadorState
@@ -117,7 +117,7 @@ def build_grafo_api(
     checkpointer: BaseCheckpointSaver | None,
     ejecutor: Ejecutor,
     presupuesto_tokens: int,
-    buscar_manual: Callable[[str], list[Document]] | None = None,
+    buscar_manual: Buscador | None = None,
     modelo_supervisor: BaseChatModel | None = None,
 ) -> CompiledStateGraph:
     g = StateGraph(ApiState)

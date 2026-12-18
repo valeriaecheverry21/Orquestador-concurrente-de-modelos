@@ -28,7 +28,6 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
-from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.errors import GraphRecursionError
@@ -37,6 +36,8 @@ from langgraph.graph.state import CompiledStateGraph
 
 from intelligence.graph.state import texto
 from intelligence.agents import crear_analista, crear_investigador, crear_supervisor
+from intelligence.agents.researcher import Buscador
+from intelligence.rag.retriever import RAGSystem
 from intelligence.agents.supervisor import consulta_usuario
 from intelligence.graph.state import Contribucion, Destino, Especialista, OrquestadorState, ultimo_aporte, veces
 
@@ -126,7 +127,7 @@ def enrutar(state: OrquestadorState) -> Destino:
 def build_orquestador(
     model: BaseChatModel,
     *,
-    buscar_manual: Callable[[str], list[Document]] | None = None,
+    buscar_manual: Buscador | None = None,
     modelo_supervisor: BaseChatModel | None = None,
 ) -> CompiledStateGraph:
     """Compila el grafo. `buscar_manual` (opcional) conecta el investigador con la Vector DB."""
@@ -160,18 +161,16 @@ async def ejecutar(grafo: CompiledStateGraph, consulta: str) -> AsyncIterator[tu
 # --------------------------------------------------------------------------- CLI
 
 
-def buscador_pinecone() -> Callable[[str], list[Document]] | None:
-    """Conecta con la Vector DB de la Pre-entrega 4 si hay credenciales; si no, el investigador usa solo
-    las fuentes locales (base de pedidos y runbooks)."""
+async def conectar_rag() -> RAGSystem | None:
+    """Conecta (async) con la Vector DB si hay credenciales; si no, el investigador usa solo las fuentes
+    locales (base de pedidos y runbooks). Quien la abre la cierra con `await rag.aclose()`."""
     from dotenv import load_dotenv
 
     load_dotenv()
     if not os.getenv("PINECONE_API_KEY") or os.getenv("ORQUESTADOR_SIN_PINECONE"):
         return None
     try:
-        from intelligence.rag.retriever import RAGSystem
-
-        return RAGSystem.desde_pinecone().buscar
+        return await RAGSystem.adesde_pinecone()
     except Exception as e:  # noqa: BLE001
         logger.warning("Sin Pinecone (%s): el investigador usa solo fuentes locales.", e)
         return None
@@ -219,13 +218,18 @@ async def _main() -> None:
         exportar_diagrama(build_orquestador(build_model(args.provider)))
         return
 
-    grafo = build_orquestador(build_model(args.provider), buscar_manual=buscador_pinecone())
+    rag = await conectar_rag()
+    grafo = build_orquestador(build_model(args.provider), buscar_manual=rag.abuscar if rag else None)
     print(f"CONSULTA: {args.consulta}\n")
     final: dict[str, Any] = {"contribuciones": [], "decisiones": [], "advertencias": []}
-    async for nodo, actualizacion in ejecutar(grafo, args.consulta):
-        print(describir(nodo, actualizacion), end="\n\n", flush=True)
-        for clave in final:
-            final[clave] += actualizacion.get(clave, [])
+    try:
+        async for nodo, actualizacion in ejecutar(grafo, args.consulta):
+            print(describir(nodo, actualizacion), end="\n\n", flush=True)
+            for clave in final:
+                final[clave] += actualizacion.get(clave, [])
+    finally:
+        if rag is not None:
+            await rag.aclose()
     if args.json:
         args.json.write_text(json.dumps(final, ensure_ascii=False, indent=2), encoding="utf-8")
 

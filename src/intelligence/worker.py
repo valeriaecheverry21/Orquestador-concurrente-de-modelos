@@ -273,16 +273,18 @@ def modelo_con_tope(modelo: Any, rpm: float) -> Any:
 async def recursos(cfg: Settings = settings) -> AsyncIterator[Recursos]:
     """Redis, checkpointer, LLM, grafo y observabilidad: lo que comparten la API y el worker."""
     from intelligence.llm.chains import build_model
-    from intelligence.graph.orchestrator import buscador_pinecone
+    from intelligence.graph.orchestrator import conectar_rag
 
     if cfg.observabilidad:
         observability.iniciar()
     # socket_timeout=None: BLMOVE espera hasta 2 s y no debe cortarse por timeout de lectura.
     redis = aioredis.from_url(cfg.redis_url, decode_responses=True, socket_timeout=None)
+    rag = None
     try:
         await redis.ping()
-        # El cliente de Pinecone hace E/S bloqueante al conectarse: en un hilo, fuera del event loop.
-        buscar = await asyncio.to_thread(buscador_pinecone) if cfg.usar_pinecone else None
+        # Conexión async con Pinecone (PineconeAsyncio): descarga el corpus BM25 sin bloquear el event loop.
+        rag = await conectar_rag() if cfg.usar_pinecone else None
+        buscar = rag.abuscar if rag is not None else None
         async with redis_checkpointer(cfg.redis_url, cfg.ttl_dias) as checkpointer:
             grafo = build_grafo_api(modelo_con_tope(build_model(cfg.llm_provider), cfg.llm_rpm), checkpointer=checkpointer,
                                     ejecutor=crear_ejecutor_redis(redis), presupuesto_tokens=cfg.presupuesto_tokens,
@@ -291,6 +293,8 @@ async def recursos(cfg: Settings = settings) -> AsyncIterator[Recursos]:
             yield Recursos(redis, jobs, grafo, Worker(jobs, grafo, cfg.job_timeout_s))
     finally:
         observability.cerrar()
+        if rag is not None:
+            await rag.aclose()
         await redis.aclose()
 
 

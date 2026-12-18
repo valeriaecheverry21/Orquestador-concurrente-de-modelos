@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Provider = Literal["openai", "anthropic", "gemini"]
 
-DEFAULT_MODELS: dict[str, str] = {
-    "openai": "gpt-4o-mini",
-    "anthropic": "claude-opus-5-5",
-    "gemini": "gemini-3.5-flash-lite",
-}
+PROVEEDORES: tuple[str, ...] = get_args(Provider)
 
 
 class Role(StrEnum):
@@ -44,7 +40,8 @@ class ModelConfig(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     provider: Provider
-    model: str | None = Field(default=None, description="Si es None se usa el modelo por defecto del proveedor")
+    # Sin valor por defecto: el modelo sale siempre del entorno (OPENAI_MODEL, ANTHROPIC_MODEL, GEMINI_MODEL).
+    model: str = Field(min_length=1, description="Nombre del modelo del proveedor, p. ej. el valor de GEMINI_MODEL")
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int = Field(default=4096, gt=0, le=128_000)
     timeout: float = Field(default=60.0, gt=0, description="Segundos por petición")
@@ -53,7 +50,7 @@ class ModelConfig(BaseModel):
 
     @property
     def model_name(self) -> str:
-        return self.model or DEFAULT_MODELS[self.provider]
+        return self.model
 
 
 class ErrorType(StrEnum):

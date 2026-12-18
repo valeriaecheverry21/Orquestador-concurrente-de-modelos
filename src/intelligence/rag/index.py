@@ -1,8 +1,8 @@
 """Inicializa la infraestructura: comprueba si el índice de Pinecone existe y, si no, lo crea (Serverless).
 
 Uso:
-    python setup_pinecone.py              # crea el índice si falta y valida dimensión y métrica
-    python setup_pinecone.py --recreate   # BORRA el índice y lo vuelve a crear (p. ej. tras cambiar de modelo)
+    python -m intelligence.rag.index              # crea el índice si falta y valida dimensión y métrica
+    python -m intelligence.rag.index --recreate   # BORRA el índice y lo vuelve a crear (p. ej. tras cambiar de modelo)
 
 La dimensión del índice se toma del modelo de embeddings configurado (1536 para text-embedding-3-small).
 Si el índice ya existe con otra dimensión, el script se detiene con un error claro en lugar de dejar que
@@ -70,7 +70,7 @@ def asegurar_indice(pc: Pinecone | None = None, *, recrear: bool = False) -> dic
     if descripcion.dimension != perfil.dimension:
         raise DimensionIncorrectaError(
             f"El índice '{nombre}' tiene dimensión {descripcion.dimension}, pero el modelo '{perfil.modelo}' "
-            f"genera vectores de {perfil.dimension}. Usa otro INDEX_NAME o ejecuta: python setup_pinecone.py --recreate"
+            f"genera vectores de {perfil.dimension}. Usa otro INDEX_NAME o ejecuta: python -m intelligence.rag.index --recreate"
         )
     if descripcion.metric != METRICA:
         logger.warning("El índice usa la métrica '%s' (se esperaba '%s')", descripcion.metric, METRICA)

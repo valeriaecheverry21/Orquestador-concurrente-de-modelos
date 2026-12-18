@@ -12,6 +12,7 @@ dependencies = [
     # LLM (clientes async oficiales y LangChain)
     "openai>=3.44",
     "anthropic>=2.4",
+    "langchain>=1.7",
     "langchain-core>=1.8",
     "langchain-openai>=1.7",
     "langchain-anthropic>=1.7",

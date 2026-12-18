@@ -20,7 +20,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import Runnable, RunnableConfig, RunnableLambda
 
-from intelligence.llm.schemas import DEFAULT_MODELS, EntidadesTecnicas, ModelConfig
+from intelligence.llm.schemas import PROVEEDORES, EntidadesTecnicas, ModelConfig
 
 logger = logging.getLogger("pipeline")
 
@@ -66,7 +66,7 @@ def build_model(provider: str | None = None, **overrides: Any) -> BaseChatModel:
     """Crea el modelo de chat reutilizando la configuración validada del Módulo 1 (ModelConfig + .env)."""
     load_dotenv()
     provider = provider or os.getenv("LLM_PROVIDER", "anthropic")
-    if provider not in DEFAULT_MODELS:  # p. ej. LLM_PROVIDER=all
+    if provider not in PROVEEDORES:  # p. ej. LLM_PROVIDER=all
         provider = "anthropic" if os.getenv("ANTHROPIC_API_KEY") else "openai"
     env = {
         "provider": provider,
@@ -75,7 +75,10 @@ def build_model(provider: str | None = None, **overrides: Any) -> BaseChatModel:
         "timeout": os.getenv("LLM_TIMEOUT"),
         "max_retries": os.getenv("LLM_MAX_RETRIES"),
     }
-    config = ModelConfig(**({k: v for k, v in env.items() if v not in (None, "")} | overrides))
+    datos = {k: v for k, v in env.items() if v not in (None, "")} | overrides
+    if not datos.get("model"):
+        raise RuntimeError(f"Falta {provider.upper()}_MODEL en el .env (nombre del modelo de {provider}).")
+    config = ModelConfig(**datos)
 
     # max_retries del SDK cubre los errores de red / rate limit; .with_retry() cubre la validación.
     comunes: dict[str, Any] = {

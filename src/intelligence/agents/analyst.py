@@ -21,7 +21,7 @@ from typing import Any, Literal
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 PROMPT_ANALISTA = """Sos el Agente de Análisis de Cordillera Logística (empresa ficticia).
@@ -184,4 +184,4 @@ HERRAMIENTAS_ANALISTA: list[BaseTool] = [calcular, estadisticas, porcentaje, val
 
 
 def crear_analista(model: BaseChatModel) -> CompiledStateGraph:
-    return create_react_agent(model, HERRAMIENTAS_ANALISTA, prompt=PROMPT_ANALISTA, name="agente_analista")
+    return create_agent(model, HERRAMIENTAS_ANALISTA, system_prompt=PROMPT_ANALISTA, name="agente_analista")

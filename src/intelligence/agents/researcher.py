@@ -10,17 +10,19 @@ Herramientas (acotadas a lectura de fuentes; no puede calcular):
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from langchain_core.documents import Document
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 
 from intelligence.agents.tools import buscar_cliente, buscar_pedidos, consultar_runbook, detalle_pedido
+
+# Buscador asíncrono de la Vector DB, p. ej. `RAGSystem.abuscar` (Pinecone con su cliente asyncio).
+Buscador = Callable[[str], Awaitable[list[Document]]]
 
 PROMPT_INVESTIGADOR = """Sos el Agente de Investigación de Cordillera Logística (empresa ficticia).
 Tu único trabajo es CONSEGUIR DATOS con tus herramientas. No hacés cálculos ni conclusiones:
@@ -40,8 +42,8 @@ Formato de respuesta (en español):
 3. Si correspondía, los pasos del procedimiento documentado con su fuente."""
 
 
-def crear_buscar_manual(buscar: Callable[[str], list[Document]]) -> BaseTool:
-    """Envuelve un buscador (p. ej. `RAGSystem.buscar`) como herramienta del investigador."""
+def crear_buscar_manual(buscar: Buscador) -> BaseTool:
+    """Envuelve un buscador asíncrono (p. ej. `RAGSystem.abuscar`) como herramienta del investigador."""
 
     @tool
     async def buscar_manual(consulta: str) -> dict[str, Any]:
@@ -55,8 +57,8 @@ def crear_buscar_manual(buscar: Callable[[str], list[Document]]) -> BaseTool:
         Returns:
             {"fragmentos": [{"fuente", "seccion", "contenido"}, ...]} ordenados por relevancia.
         """
-        # El SDK de Pinecone es síncrono: en un hilo aparte no bloquea el event loop.
-        documentos = await asyncio.to_thread(buscar, consulta)
+        # Todo async: la parte vectorial usa el cliente PineconeAsyncio de langchain-pinecone.
+        documentos = await buscar(consulta)
         return {"fragmentos": [
             {"fuente": d.metadata.get("doc_id"), "seccion": d.metadata.get("seccion"), "contenido": d.page_content}
             for d in documentos
@@ -65,13 +67,13 @@ def crear_buscar_manual(buscar: Callable[[str], list[Document]]) -> BaseTool:
     return buscar_manual
 
 
-def herramientas_investigador(buscar: Callable[[str], list[Document]] | None = None) -> list[BaseTool]:
+def herramientas_investigador(buscar: Buscador | None = None) -> list[BaseTool]:
     tools: list[BaseTool] = [buscar_cliente, buscar_pedidos, detalle_pedido, consultar_runbook]
     if buscar is not None:
         tools.append(crear_buscar_manual(buscar))
     return tools
 
 
-def crear_investigador(model: BaseChatModel, buscar: Callable[[str], list[Document]] | None = None) -> CompiledStateGraph:
-    return create_react_agent(model, herramientas_investigador(buscar), prompt=PROMPT_INVESTIGADOR,
-                              name="agente_investigador")
+def crear_investigador(model: BaseChatModel, buscar: Buscador | None = None) -> CompiledStateGraph:
+    return create_agent(model, herramientas_investigador(buscar), system_prompt=PROMPT_INVESTIGADOR,
+                        name="agente_investigador")

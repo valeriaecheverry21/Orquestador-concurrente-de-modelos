@@ -89,6 +89,37 @@ def descargar_corpus(index, namespace: str, lote: int = 100) -> list[Document]:
     return documentos
 
 
+async def adescargar_corpus(index, namespace: str, lote: int = 100) -> list[Document]:
+    """Versión async de `descargar_corpus` con el índice de `PineconeAsyncio` (no bloquea el event loop)."""
+    ids = sorted([vid async for pagina in index.list(namespace=namespace) for vid in pagina])
+    documentos: list[Document] = []
+    it = iter(ids)
+    while bloque := list(islice(it, lote)):
+        respuesta = await index.fetch(ids=bloque, namespace=namespace)
+        for vid in bloque:
+            vector = respuesta.vectors.get(vid)
+            if vector is None:
+                continue
+            metadata = dict(vector.metadata or {})
+            texto = metadata.pop("text", "")
+            documentos.append(Document(id=vid, page_content=texto, metadata=metadata))
+    return documentos
+
+
+def _validar_dimension(nombre: str, dimension: int, perfil: cfg.PerfilEmbeddings) -> None:
+    if dimension != perfil.dimension:
+        raise RuntimeError(f"El índice '{nombre}' tiene dimensión {dimension} y el modelo '{perfil.modelo}' "
+                           f"genera {perfil.dimension}: revisa EMBEDDING_PROVIDER / INDEX_NAME")
+
+
+def _validar_corpus(corpus: list[Document], nombre: str, ns: str, perfil: cfg.PerfilEmbeddings) -> None:
+    modelos = {d.metadata.get("embedding_model") for d in corpus}
+    if corpus and modelos != {perfil.modelo}:
+        raise RuntimeError(f"El namespace '{ns}' se indexó con {sorted(map(str, modelos))} pero se consulta con "
+                           f"'{perfil.modelo}'. Ejecuta: python -m intelligence.rag.ingest --rebuild")
+    logger.info("Corpus BM25: %d chunks descargados de '%s' (namespace '%s')", len(corpus), nombre, ns)
+
+
 # ----------------------------------------------------------------------------- sistema
 
 class RAGSystem:
@@ -104,7 +135,7 @@ class RAGSystem:
         candidatos: int = 10,
     ):
         if not corpus:
-            raise ValueError("El corpus está vacío: ejecuta primero python ingesta_pinecone.py")
+            raise ValueError("El corpus está vacío: ejecuta primero python -m intelligence.rag.ingest")
         self.vectorstore = vectorstore
         self.corpus = corpus
         self.k = k
@@ -118,6 +149,7 @@ class RAGSystem:
 
     @classmethod
     def desde_pinecone(cls, **kwargs) -> "RAGSystem":
+        """Conexión síncrona (CLI y evaluación). La API usa `adesde_pinecone`."""
         from langchain_pinecone import PineconeVectorStore
         from intelligence.rag.index import cliente
 
@@ -125,23 +157,53 @@ class RAGSystem:
         pc = cliente()
         nombre = cfg.index_name()
         if not pc.has_index(nombre):
-            raise RuntimeError(f"El índice '{nombre}' no existe. Ejecuta: python ingesta_pinecone.py")
-        dimension = pc.describe_index(nombre).dimension
-        if dimension != perfil.dimension:
-            raise RuntimeError(f"El índice '{nombre}' tiene dimensión {dimension} y el modelo '{perfil.modelo}' "
-                               f"genera {perfil.dimension}: revisa EMBEDDING_PROVIDER / INDEX_NAME")
+            raise RuntimeError(f"El índice '{nombre}' no existe. Ejecuta: python -m intelligence.rag.ingest")
+        _validar_dimension(nombre, pc.describe_index(nombre).dimension, perfil)
 
         index = pc.Index(nombre)
         ns = cfg.namespace()
         corpus = descargar_corpus(index, ns)
-        modelos = {d.metadata.get("embedding_model") for d in corpus}
-        if corpus and modelos != {perfil.modelo}:
-            raise RuntimeError(f"El namespace '{ns}' se indexó con {sorted(map(str, modelos))} pero se consulta con "
-                               f"'{perfil.modelo}'. Ejecuta: python ingesta_pinecone.py --rebuild")
-        logger.info("Corpus BM25: %d chunks descargados de '%s' (namespace '%s')", len(corpus), nombre, ns)
-
+        _validar_corpus(corpus, nombre, ns, perfil)
         vectorstore = PineconeVectorStore(index=index, embedding=cfg.get_embeddings(), namespace=ns, text_key="text")
         return cls(vectorstore, corpus, **kwargs)
+
+    @classmethod
+    async def adesde_pinecone(cls, **kwargs) -> "RAGSystem":
+        """Conexión 100 % async con `PineconeAsyncio`: la usan la API y los workers.
+
+        El vectorstore queda con el índice async, así que las consultas van por `abuscar` (embeddings con
+        `aembed_query` y búsqueda con `asimilarity_search`). Cerrar con `aclose()` al apagar.
+        """
+        from langchain_pinecone import PineconeVectorStore
+        from pinecone import PineconeAsyncio
+
+        perfil = cfg.perfil_embeddings()
+        nombre = cfg.index_name()
+        async with PineconeAsyncio(api_key=cfg.pinecone_api_key()) as pc:
+            if not await pc.has_index(nombre):
+                raise RuntimeError(f"El índice '{nombre}' no existe. Ejecuta: python -m intelligence.rag.ingest")
+            descripcion = await pc.describe_index(nombre)
+            _validar_dimension(nombre, descripcion.dimension, perfil)
+            index = pc.IndexAsyncio(host=descripcion.host)  # sesión propia: sigue abierta al cerrar `pc`
+
+        ns = cfg.namespace()
+        try:
+            corpus = await adescargar_corpus(index, ns)
+            _validar_corpus(corpus, nombre, ns, perfil)
+        except BaseException:
+            await index.close()
+            raise
+        vectorstore = PineconeVectorStore(index=index, embedding=cfg.get_embeddings(), namespace=ns, text_key="text")
+        # Abrir el contexto UNA vez: si no, PineconeVectorStore cierra la sesión del índice al terminar cada
+        # consulta y las búsquedas concurrentes fallan con "Session is closed".
+        await vectorstore.__aenter__()
+        return cls(vectorstore, corpus, **kwargs)
+
+    async def aclose(self) -> None:
+        """Cierra la sesión HTTP del índice async (solo aplica a `adesde_pinecone`)."""
+        cerrar = getattr(self.vectorstore, "aclose", None)
+        if cerrar is not None and getattr(self.vectorstore, "_async_index_provided", False):
+            await cerrar()
 
     @classmethod
     def desde_local(cls, proveedor: str = "local", **kwargs) -> "RAGSystem":

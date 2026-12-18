@@ -146,8 +146,8 @@ exactamente esos chunks no regenera embeddings, y sin `PINECONE_API_KEY` termina
 
 La API sirve una interfaz propia, sin dependencias ni build. Muestra la lista de conversaciones (sale de Redis),
 el progreso del turno en vivo, la ruta de agentes que eligió el supervisor, las fuentes citadas, las
-herramientas, los tokens por agente y una tarjeta para aprobar o rechazar las acciones sensibles. Mora, la
-mascota, cambia de cara según el estado del turno: curiosa (en cola o esperando aprobación), concentrada
+herramientas, los tokens por agente y una tarjeta para aprobar o rechazar las acciones sensibles. Mora, la osita
+que hace de mascota, cambia de cara según el estado del turno: curiosa (en cola o esperando aprobación), concentrada
 (trabajando), contenta (listo) o sobrecargada (falló).
 
 ![Interfaz: conversación](docs/interfaz_conversacion.png)

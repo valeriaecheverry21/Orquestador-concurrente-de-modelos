@@ -318,12 +318,12 @@ button, textarea, input { font: inherit; color: inherit; }
 .mascota { overflow: visible; display: block; }
 .mascota .cuerpo-entero { transform-origin: 80px 152px; transform-box: view-box; animation: respirar 4.5s ease-in-out infinite; }
 .mascota .ojos { transform-box: fill-box; transform-origin: center; animation: parpadear 5s infinite; }
-.mascota .sombrero { transform-box: view-box; transform-origin: 80px 90px; }
+.mascota .cabeza { transform-box: view-box; transform-origin: 80px 112px; }
 .mascota.animo--concentrado .cuerpo-entero { animation: saltito 1.1s ease-in-out infinite; }
 .mascota.animo--concentrado .ideas circle { animation: titilar 1.4s ease-in-out infinite; }
 .mascota.animo--concentrado .ideas circle:nth-child(2) { animation-delay: .4s; }
 .mascota.animo--concentrado .ideas circle:nth-child(3) { animation-delay: .8s; }
-.mascota.animo--curioso .sombrero { animation: inclinar 3s ease-in-out infinite; }
+.mascota.animo--curioso .cabeza { animation: inclinar 3s ease-in-out infinite; }
 .mascota.animo--curioso .pregunta { animation: flotar 2.4s ease-in-out infinite; }
 .mascota.animo--sobrecargado .cuerpo-entero { animation: temblar .5s ease-in-out infinite; }
 .mascota.animo--sobrecargado .gota { animation: caer 1.8s ease-in infinite; }

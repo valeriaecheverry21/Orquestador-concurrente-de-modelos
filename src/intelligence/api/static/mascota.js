@@ -1,4 +1,4 @@
-/* Mora: la mascota del Sistema Intelligence. Una osita polar, blanca y peludita que cambia de cara según el
+/* Mora: la mascota del Atlas Intelligence. Una osita polar, blanca y peludita que cambia de cara según el
  * estado del turno.
  *
  *   Mascota.svg(estado, tamaño)  →  string con el <svg>

@@ -1,4 +1,4 @@
-/* Sistema Intelligence: interfaz.
+/* Atlas Intelligence: interfaz.
  * Paleta: lavanda, azul polvo, menta apagada, midnight y marfil. Superficies suaves, mucho aire, botones píldora. */
 
 :root {
@@ -69,6 +69,7 @@ button, textarea, input { font: inherit; color: inherit; }
   font-weight: 700; font-size: 20px; letter-spacing: -.03em; text-decoration: none;
 }
 .marca__puntos { display: inline-flex; }
+.marca__fino { font-weight: 500; color: var(--tinta-suave, #5B5480); }
 .marca__puntos i { width: 15px; height: 15px; border-radius: 50%; background: var(--lavanda-fuerte); }
 .marca__puntos i + i { width: 11px; height: 11px; margin-left: -3px; align-self: flex-end; background: var(--azul-fuerte); }
 .nav__links { display: flex; gap: 28px; font-size: 14px; }

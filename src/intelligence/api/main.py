@@ -1,4 +1,4 @@
-"""API REST del Sistema Intelligence.
+"""API REST del Atlas Intelligence.
 
     POST /conversations                      crea una conversación (y opcionalmente encola el primer turno)
     POST /conversations/{id}/messages        encola un turno nuevo (202; 409 si hay uno en curso)
@@ -69,7 +69,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 await asyncio.gather(*tareas)
 
 
-app = FastAPI(title="Sistema Intelligence: RAG + agentes con Supervisor", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title="Atlas Intelligence: orquestación multiagente con aprobación humana", version="1.0.0", lifespan=lifespan,
               description="Encola consultas y conversaciones que resuelve un equipo de agentes (LangGraph) con "
                           "RAG híbrido sobre Pinecone. Estado y checkpoints en Redis; trazas en Arize Phoenix.")
 

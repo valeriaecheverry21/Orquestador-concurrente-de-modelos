@@ -1,4 +1,4 @@
-/* Sistema Intelligence: lógica de la interfaz. Habla solo con la API REST del mismo origen.
+/* Atlas Intelligence: lógica de la interfaz. Habla solo con la API REST del mismo origen.
  *
  *   POST /conversations · POST /conversations/{id}/messages · GET /conversations[/{id}]
  *   GET /tasks/{id} (sondeo hasta DONE / FAILED / WAITING_APPROVAL) · POST /tasks/{id}/approve · GET /health

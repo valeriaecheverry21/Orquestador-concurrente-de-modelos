@@ -1,4 +1,12 @@
-# Sistema Intelligence: RAG + agentes con Supervisor
+# Atlas Intelligence
+
+**Plataforma de orquestación multiagente con aprobación humana.** Un equipo de agentes de IA que
+investiga, calcula y responde sobre los datos de la empresa, y pide permiso antes de actuar.
+
+> Sistema de orquestación multiagente asíncrono, con RAG híbrido (BM25 + vectorial), memoria
+> conversacional persistente, control humano en el circuito (*human-in-the-loop*) y observabilidad de
+> punta a punta con OpenTelemetry. Proyecto final "Sistema Intelligence de grado de producción" del
+> curso AI Engineering de Coderhouse.
 
 **Arquitectura en un párrafo.** Una API **FastAPI** totalmente asíncrona recibe mensajes de una
 conversación y los encola en **Redis**. Cada mensaje es un *turno*: un worker lo ejecuta sobre un

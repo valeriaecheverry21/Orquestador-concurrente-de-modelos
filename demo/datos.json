@@ -1,0 +1,1197 @@
+{
+ "conversaciones": [
+  {
+   "conversation_id": "c4d8ec2f-c7fc-46ec-b5f1-e6760fe19d33",
+   "titulo": "Reembolsá el pedido PED-2041 de Distribuidora Andina y decime cuánto representa ",
+   "turnos": 1,
+   "job_activo": null,
+   "created_at": "2026-12-18T21:14:34.815+00:00",
+   "updated_at": "2026-12-18T21:14:35.479+00:00",
+   "historial": [
+    {
+     "turno": 1,
+     "consulta": "Reembolsá el pedido PED-2041 de Distribuidora Andina y decime cuánto representa de su gasto total.",
+     "respuesta": "El pedido PED-2041 de Distribuidora Andina por un monto de $12.800 representa el **28,19%** de su gasto total histórico de $45.400 (considerando los pedidos no cancelados) [según datos de la fuente provista en JSON y cálculos del analista].\n\n*Nota:* La acción de reembolso del pedido PED-2041 por $12.800 queda pendiente de aprobación humana y el sistema la ejecutará solo si una persona la aprueba."
+    }
+   ]
+  },
+  {
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "titulo": "¿Cuántos pedidos tiene Ferretería Los Andes y cuánto suman los que no están canc",
+   "turnos": 3,
+   "job_activo": null,
+   "created_at": "2026-12-18T20:19:43.121+00:00",
+   "updated_at": "2026-12-18T20:24:35.799+00:00",
+   "historial": [
+    {
+     "turno": 1,
+     "consulta": "¿Cuántos pedidos tiene Ferretería Los Andes y cuánto suman los que no están cancelados?",
+     "respuesta": "En respuesta a tu consulta sobre Ferretería Los Andes:\n\n* **Cantidad de pedidos:** 3 pedidos (2 entregados y 1 demorado, 0 cancelados).\n* **Suma de los pedidos que no están cancelados:** $14.500 (calculado mediante la suma de los 3 pedidos vigentes: $4.500 + $6.000 + $4.000) [Datos obtenidos del registro validado para el cliente ID: 102]."
+    },
+    {
+     "turno": 2,
+     "consulta": "¿Y cuál de esos pedidos es el más caro y qué porcentaje del total representa?",
+     "respuesta": "En respuesta a tu consulta sobre los pedidos de Ferretería Los Andes:\n\n* **Pedido más caro:** PED-2033, con un monto de $6.000 (identificado mediante el análisis estadístico de los montos de los pedidos) [Datos obtenidos del registro validado para el cliente ID: 102].\n* **Porcentaje del total:** Representa el **41,38%** del total de $14.500 (calculado dividiendo $6.000 sobre $14.500 y multiplicando por 100) [Datos obtenidos del registro validado para el cliente ID: 102]."
+    },
+    {
+     "turno": 3,
+     "consulta": "Recordame de qué cliente estábamos hablando y cuánto sumaban sus pedidos no cancelados.",
+     "respuesta": "En respuesta a tu consulta:\n\n* **Cliente:** Ferretería Los Andes [Turno 1].\n* **Suma de los pedidos no cancelados:** $14.500 [Turno 1]."
+    }
+   ]
+  },
+  {
+   "conversation_id": "5e7c1d0a-2b44-4f7e-9a61-3c0a1d2e4b55",
+   "titulo": "Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados, c",
+   "turnos": 1,
+   "job_activo": null,
+   "created_at": "2026-12-18T20:19:43.116+00:00",
+   "updated_at": "2026-12-18T20:23:22.659+00:00",
+   "historial": [
+    {
+     "turno": 1,
+     "consulta": "Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados, cuál es el monto promedio por pedido y qué porcentaje del total representa su pedido más grande?",
+     "respuesta": "Para el cliente Distribuidora Andina, aquí están los resultados de su consulta:\n\n* **Suma total de los pedidos no cancelados:** $45.400 [Investigador, Analista]\n* **Monto promedio por pedido no cancelado:** $15.133 [Analista]\n* **Porcentaje del pedido más grande (PED-2119):** 44,27% del total de los pedidos no cancelados [Analista]"
+    }
+   ]
+  },
+  {
+   "conversation_id": "a5f1e122-ca4b-45ad-af61-7358b8360d12",
+   "titulo": "¿Qué hay que hacer ante la alerta ATL-GW-429?",
+   "turnos": 1,
+   "job_activo": null,
+   "created_at": "2026-12-18T20:39:58.263+00:00",
+   "updated_at": "2026-12-18T20:39:58.913+00:00",
+   "historial": [
+    {
+     "turno": 1,
+     "consulta": "¿Qué hay que hacer ante la alerta ATL-GW-429?",
+     "respuesta": "Ante la alerta **ATL-GW-429** (servicio `atlas-gateway`, definida como la activación cuando más del 5 % de las respuestas en 10 minutos son HTTP 429 - Too Many Requests, lo que normalmente indica que un cliente corporativo superó su límite de tasa) [RB-ATL-102], el procedimiento a seguir es:\n\n* Identificar el `client_id` con más rechazos en el panel de `atlas-gateway` [RB-ATL-102].\n* Confirmar con el equipo de atención al cliente si el cliente avisó de una carga extraordinaria, como una campaña de ventas [RB-ATL-102].\n* Tener en cuenta que un aumento temporal del límite solo puede aprobarlo el equipo de plataforma y dura como máximo 72 horas; los aumentos permanentes siguen el proceso de ticket descrito en el manual de seguridad [RB-ATL-102].\n* **Nunca** desactivar el limitador de tasa de forma global [RB-ATL-102].\n\n**Advertencias / Pendientes:**\nEl analista no intervino."
+    }
+   ]
+  }
+ ],
+ "jobs": {
+  "fb532b3a-dbfe-4169-a6fb-606fb22da8a6": {
+   "job_id": "fb532b3a-dbfe-4169-a6fb-606fb22da8a6",
+   "status": "DONE",
+   "consulta": "Reembolsá el pedido PED-2041 de Distribuidora Andina y decime cuánto representa de su gasto total.",
+   "conversation_id": "c4d8ec2f-c7fc-46ec-b5f1-e6760fe19d33",
+   "created_at": "2026-12-18T21:14:35.479+00:00",
+   "updated_at": "2026-12-18T21:15:43.857+00:00",
+   "started_at": "2026-12-18T21:15:39.288+00:00",
+   "finished_at": "2026-12-18T21:15:43.857+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "El pedido PED-2041 de Distribuidora Andina por un monto de $12.800 representa el **28,19%** de su gasto total histórico de $45.400 (considerando los pedidos no cancelados) [según datos de la fuente provista en JSON y cálculos del analista].\n\n*Nota:* La acción de reembolso del pedido PED-2041 por $12.800 queda pendiente de aprobación humana y el sistema la ejecutará solo si una persona la aprueba.",
+    "accion": {
+     "tipo": "reembolso",
+     "pedido_id": "PED-2041",
+     "existe": true,
+     "monto": 12800,
+     "cliente": "Distribuidora Andina",
+     "estado_pedido": "entregado"
+    },
+    "resultado_accion": {
+     "estado": "ejecutada",
+     "accion": {
+      "tipo": "reembolso",
+      "pedido_id": "PED-2041",
+      "existe": true,
+      "monto": 12800,
+      "cliente": "Distribuidora Andina",
+      "estado_pedido": "entregado"
+     },
+     "aprobado_por": "ana",
+     "fecha": "2026-12-18T21:15:41+00:00",
+     "registro": "acciones:fb532b3a-dbfe-4169-a6fb-606fb22da8a6",
+     "motivo": null
+    },
+    "aprobaciones": [
+     {
+      "turno": 1,
+      "motivo": "accion",
+      "aprobado": true,
+      "comentario": "verificado",
+      "revisor": "ana",
+      "fecha": "2026-12-18T21:15:41+00:00"
+     }
+    ],
+    "advertencias": [],
+    "tokens": 14803,
+    "tokens_conversacion": 14803,
+    "tokens_por_nodo": {
+     "supervisor": 3083,
+     "investigador": 8047,
+     "analista": 2893,
+     "sintesis": 780
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos crudos de las fuentes antes de poder realizar cualquier cálculo."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya fueron provistos por el investigador y ahora el analista debe realizar el cálculo porcentual solicitado."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Se cumplió con la rúbrica de suficiencia por lo que se procede a finalizar."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "detalle_pedido",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "porcentaje"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": {
+    "motivo": "accion",
+    "mensaje": "El sistema va a reembolsar el pedido PED-2041 de Distribuidora Andina por $12.800 (estado actual: entregado). Es una acción con efectos secundarios: necesita aprobación.",
+    "accion": {
+     "tipo": "reembolso",
+     "pedido_id": "PED-2041",
+     "existe": true,
+     "monto": 12800,
+     "cliente": "Distribuidora Andina",
+     "estado_pedido": "entregado"
+    },
+    "respuesta_propuesta": "El pedido PED-2041 de Distribuidora Andina por un monto de $12.800 representa el **28,19%** de su gasto total histórico de $45.400 (considerando los pedidos no cancelados) [según datos de la fuente provista en JSON y cálculos del analista].\n\n*Nota:* La acción de reembolso del pedido PED-2041 por $12.800 queda pendiente de aprobación humana y el sistema la ejecutará solo si una persona la aprueba.",
+    "tokens": null,
+    "presupuesto": null,
+    "siguiente": null,
+    "instruccion": null
+   },
+   "error": null,
+   "decision": {
+    "aprobado": true,
+    "comentario": "verificado",
+    "revisor": "ana"
+   }
+  },
+  "8e30acdc-27b4-40e1-9b11-a8c2f4e49731": {
+   "job_id": "8e30acdc-27b4-40e1-9b11-a8c2f4e49731",
+   "status": "DONE",
+   "consulta": "¿Cuántos pedidos tiene Ferretería Los Andes y cuánto suman los que no están cancelados?",
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "created_at": "2026-12-18T20:19:44.484+00:00",
+   "updated_at": "2026-12-18T20:22:09.949+00:00",
+   "started_at": "2026-12-18T20:19:44.835+00:00",
+   "finished_at": "2026-12-18T20:22:09.949+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "En respuesta a tu consulta sobre Ferretería Los Andes:\n\n* **Cantidad de pedidos:** 3 pedidos (2 entregados y 1 demorado, 0 cancelados).\n* **Suma de los pedidos que no están cancelados:** $14.500 (calculado mediante la suma de los 3 pedidos vigentes: $4.500 + $6.000 + $4.000) [Datos obtenidos del registro validado para el cliente ID: 102].",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 16740,
+    "tokens_conversacion": 16740,
+    "tokens_por_nodo": {
+     "supervisor": 3187,
+     "investigador": 7911,
+     "analista": 4955,
+     "sintesis": 687
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Necesitamos obtener los datos crudos de los pedidos del cliente desde la fuente antes de poder realizar cualquier cálculo."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya fueron obtenidos por el investigador, ahora el analista debe verificar los cálculos solicitados por el usuario."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta fue respondida de forma completa y verificada por el investigador y el analista."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "buscar_cliente",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "94cf8422-7a6c-471a-9007-662397b87383": {
+   "job_id": "94cf8422-7a6c-471a-9007-662397b87383",
+   "status": "DONE",
+   "consulta": "¿Y cuál de esos pedidos es el más caro y qué porcentaje del total representa?",
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "created_at": "2026-12-18T20:22:12.424+00:00",
+   "updated_at": "2026-12-18T20:23:46.196+00:00",
+   "started_at": "2026-12-18T20:22:12.809+00:00",
+   "finished_at": "2026-12-18T20:23:46.196+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 2,
+    "respuesta": "En respuesta a tu consulta sobre los pedidos de Ferretería Los Andes:\n\n* **Pedido más caro:** PED-2033, con un monto de $6.000 (identificado mediante el análisis estadístico de los montos de los pedidos) [Datos obtenidos del registro validado para el cliente ID: 102].\n* **Porcentaje del total:** Representa el **41,38%** del total de $14.500 (calculado dividiendo $6.000 sobre $14.500 y multiplicando por 100) [Datos obtenidos del registro validado para el cliente ID: 102].",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 15305,
+    "tokens_conversacion": 32045,
+    "tokens_por_nodo": {
+     "supervisor": 3601,
+     "investigador": 3970,
+     "analista": 6871,
+     "sintesis": 863
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos específicos de los montos de cada pedido para que el analista pueda hacer el cálculo."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya están completos, por lo que ahora el analista debe realizar los cálculos requeridos por la consulta."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta fue respondida con datos completos y cálculos verificados sin contradicciones."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas",
+       "porcentaje"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "4971e039-20f0-4d3f-8153-96231622f1fe": {
+   "job_id": "4971e039-20f0-4d3f-8153-96231622f1fe",
+   "status": "DONE",
+   "consulta": "Recordame de qué cliente estábamos hablando y cuánto sumaban sus pedidos no cancelados.",
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "created_at": "2026-12-18T20:24:35.799+00:00",
+   "updated_at": "2026-12-18T20:24:53.602+00:00",
+   "started_at": "2026-12-18T20:24:36.143+00:00",
+   "finished_at": "2026-12-18T20:24:53.602+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 3,
+    "respuesta": "En respuesta a tu consulta:\n\n* **Cliente:** Ferretería Los Andes [Turno 1].\n* **Suma de los pedidos no cancelados:** $14.500 [Turno 1].",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 1632,
+    "tokens_conversacion": 33677,
+    "tokens_por_nodo": {
+     "supervisor": 1048,
+     "sintesis": 584
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta se responde directamente con el historial de la conversación previa sin necesidad de invocar especialistas."
+     }
+    ],
+    "aportes": []
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "4a951f74-fabd-4b55-9a3f-951780806892": {
+   "job_id": "4a951f74-fabd-4b55-9a3f-951780806892",
+   "status": "DONE",
+   "consulta": "Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados, cuál es el monto promedio por pedido y qué porcentaje del total representa su pedido más grande?",
+   "conversation_id": "5e7c1d0a-2b44-4f7e-9a61-3c0a1d2e4b55",
+   "created_at": "2026-12-18T20:19:43.116+00:00",
+   "updated_at": "2026-12-18T20:23:22.659+00:00",
+   "started_at": "2026-12-18T20:19:44.149+00:00",
+   "finished_at": "2026-12-18T20:23:22.659+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "Para el cliente Distribuidora Andina, aquí están los resultados de su consulta:\n\n* **Suma total de los pedidos no cancelados:** $45.400 [Investigador, Analista]\n* **Monto promedio por pedido no cancelado:** $15.133 [Analista]\n* **Porcentaje del pedido más grande (PED-2119):** 44,27% del total de los pedidos no cancelados [Analista]",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 17806,
+    "tokens_conversacion": 17806,
+    "tokens_por_nodo": {
+     "supervisor": 3420,
+     "investigador": 5980,
+     "analista": 7593,
+     "sintesis": 813
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos crudos de los pedidos del cliente para que luego el analista pueda hacer los cálculos."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya están completos y ahora el analista debe realizar los cálculos requeridos por la consulta."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Se cumplieron todas las condiciones de la rúbrica sin contradicciones."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas",
+       "porcentaje"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "a9319436-5c70-4acf-90a8-809953ef3d8f": {
+   "job_id": "a9319436-5c70-4acf-90a8-809953ef3d8f",
+   "status": "DONE",
+   "consulta": "¿Qué hay que hacer ante la alerta ATL-GW-429?",
+   "conversation_id": "a5f1e122-ca4b-45ad-af61-7358b8360d12",
+   "created_at": "2026-12-18T20:39:58.913+00:00",
+   "updated_at": "2026-12-18T20:40:41.810+00:00",
+   "started_at": "2026-12-18T20:39:59.250+00:00",
+   "finished_at": "2026-12-18T20:40:41.810+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "Ante la alerta **ATL-GW-429** (servicio `atlas-gateway`, definida como la activación cuando más del 5 % de las respuestas en 10 minutos son HTTP 429 - Too Many Requests, lo que normalmente indica que un cliente corporativo superó su límite de tasa) [RB-ATL-102], el procedimiento a seguir es:\n\n* Identificar el `client_id` con más rechazos en el panel de `atlas-gateway` [RB-ATL-102].\n* Confirmar con el equipo de atención al cliente si el cliente avisó de una carga extraordinaria, como una campaña de ventas [RB-ATL-102].\n* Tener en cuenta que un aumento temporal del límite solo puede aprobarlo el equipo de plataforma y dura como máximo 72 horas; los aumentos permanentes siguen el proceso de ticket descrito en el manual de seguridad [RB-ATL-102].\n* **Nunca** desactivar el limitador de tasa de forma global [RB-ATL-102].\n\n**Advertencias / Pendientes:**\nEl analista no intervino.",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 6551,
+    "tokens_conversacion": 6551,
+    "tokens_por_nodo": {
+     "supervisor": 1779,
+     "investigador": 4041,
+     "sintesis": 731
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos de las fuentes sobre la alerta para responder a la consulta."
+     },
+     {
+      "paso": 2,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Se obtuvo la información necesaria directamente de los runbooks sin requerir cálculos adicionales."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "consultar_runbook"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  }
+ },
+ "jobs_por_conversacion": {
+  "c4d8ec2f-c7fc-46ec-b5f1-e6760fe19d33": [
+   "fb532b3a-dbfe-4169-a6fb-606fb22da8a6"
+  ],
+  "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1": [
+   "8e30acdc-27b4-40e1-9b11-a8c2f4e49731",
+   "94cf8422-7a6c-471a-9007-662397b87383",
+   "4971e039-20f0-4d3f-8153-96231622f1fe"
+  ],
+  "5e7c1d0a-2b44-4f7e-9a61-3c0a1d2e4b55": [
+   "4a951f74-fabd-4b55-9a3f-951780806892"
+  ],
+  "a5f1e122-ca4b-45ad-af61-7358b8360d12": [
+   "a9319436-5c70-4acf-90a8-809953ef3d8f"
+  ]
+ },
+ "plantillas": {
+  "a9319436": {
+   "job_id": "a9319436-5c70-4acf-90a8-809953ef3d8f",
+   "status": "DONE",
+   "consulta": "¿Qué hay que hacer ante la alerta ATL-GW-429?",
+   "conversation_id": "a5f1e122-ca4b-45ad-af61-7358b8360d12",
+   "created_at": "2026-12-18T20:39:58.913+00:00",
+   "updated_at": "2026-12-18T20:40:41.810+00:00",
+   "started_at": "2026-12-18T20:39:59.250+00:00",
+   "finished_at": "2026-12-18T20:40:41.810+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "Ante la alerta **ATL-GW-429** (servicio `atlas-gateway`, definida como la activación cuando más del 5 % de las respuestas en 10 minutos son HTTP 429 - Too Many Requests, lo que normalmente indica que un cliente corporativo superó su límite de tasa) [RB-ATL-102], el procedimiento a seguir es:\n\n* Identificar el `client_id` con más rechazos en el panel de `atlas-gateway` [RB-ATL-102].\n* Confirmar con el equipo de atención al cliente si el cliente avisó de una carga extraordinaria, como una campaña de ventas [RB-ATL-102].\n* Tener en cuenta que un aumento temporal del límite solo puede aprobarlo el equipo de plataforma y dura como máximo 72 horas; los aumentos permanentes siguen el proceso de ticket descrito en el manual de seguridad [RB-ATL-102].\n* **Nunca** desactivar el limitador de tasa de forma global [RB-ATL-102].\n\n**Advertencias / Pendientes:**\nEl analista no intervino.",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 6551,
+    "tokens_conversacion": 6551,
+    "tokens_por_nodo": {
+     "supervisor": 1779,
+     "investigador": 4041,
+     "sintesis": 731
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos de las fuentes sobre la alerta para responder a la consulta."
+     },
+     {
+      "paso": 2,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Se obtuvo la información necesaria directamente de los runbooks sin requerir cálculos adicionales."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "consultar_runbook"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "4a951f74": {
+   "job_id": "4a951f74-fabd-4b55-9a3f-951780806892",
+   "status": "DONE",
+   "consulta": "Para el cliente Distribuidora Andina: ¿cuánto suman sus pedidos no cancelados, cuál es el monto promedio por pedido y qué porcentaje del total representa su pedido más grande?",
+   "conversation_id": null,
+   "created_at": "2026-12-18T20:19:43.116+00:00",
+   "updated_at": "2026-12-18T20:23:22.659+00:00",
+   "started_at": "2026-12-18T20:19:44.149+00:00",
+   "finished_at": "2026-12-18T20:23:22.659+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "Para el cliente Distribuidora Andina, aquí están los resultados de su consulta:\n\n* **Suma total de los pedidos no cancelados:** $45.400 [Investigador, Analista]\n* **Monto promedio por pedido no cancelado:** $15.133 [Analista]\n* **Porcentaje del pedido más grande (PED-2119):** 44,27% del total de los pedidos no cancelados [Analista]",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 17806,
+    "tokens_conversacion": 17806,
+    "tokens_por_nodo": {
+     "supervisor": 3420,
+     "investigador": 5980,
+     "analista": 7593,
+     "sintesis": 813
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos crudos de los pedidos del cliente para que luego el analista pueda hacer los cálculos."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya están completos y ahora el analista debe realizar los cálculos requeridos por la consulta."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Se cumplieron todas las condiciones de la rúbrica sin contradicciones."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas",
+       "porcentaje"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "91d5370d": {
+   "job_id": "91d5370d-ca20-4230-b440-71750f3373c1",
+   "status": "DONE",
+   "consulta": "¿Qué pedidos de Ferretería Los Andes están demorados?",
+   "conversation_id": "24e186d0-5abc-4992-b2ef-b81c0f986fc7",
+   "created_at": "2026-12-19T15:45:04.722+00:00",
+   "updated_at": "2026-12-19T15:45:42.445+00:00",
+   "started_at": "2026-12-19T15:45:05.039+00:00",
+   "finished_at": "2026-12-19T15:45:42.445+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 2,
+    "respuesta": "Para Ferretería Los Andes (cliente ID 102), el estado de los pedidos es el siguiente:\n\n* **PED-1987** (Fecha: 2026-06-03): entregado - Total: $4.500\n* **PED-2033** (Fecha: 2026-08-02): entregado - Total: $6.000\n* **PED-2098** (Fecha: 2026-10-19): demorado - Total: $4.000\n\nEl monto total de los pedidos del cliente es de $14.500 (total de pedidos: 3, cancelados: 0) [Datos obtenidos de la consulta a Ferretería Los Andes].\n\nAdvertencias / Pendientes:\n- El analista no intervino.",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 10562,
+    "tokens_conversacion": 11474,
+    "tokens_por_nodo": {
+     "supervisor": 1949,
+     "investigador": 7859,
+     "sintesis": 754
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos de los pedidos del cliente para poder analizar sus demoras."
+     },
+     {
+      "paso": 2,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Todos los datos necesarios fueron recopilados correctamente y la consulta está resuelta."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "buscar_cliente",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "dc2456ea": {
+   "job_id": "dc2456ea-b92d-4860-8f48-514780ce56da",
+   "status": "DONE",
+   "consulta": "¿Y cuál de esos es el más caro?",
+   "conversation_id": "24e186d0-5abc-4992-b2ef-b81c0f986fc7",
+   "created_at": "2026-12-19T16:07:07.386+00:00",
+   "updated_at": "2026-12-19T16:08:05.292+00:00",
+   "started_at": "2026-12-19T16:07:07.722+00:00",
+   "finished_at": "2026-12-19T16:08:05.292+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 3,
+    "respuesta": "El pedido más caro de Ferretería Los Andes es el **PED-2033** con un total de **$6.000** (comparado con $4.500 del PED-1987 y $4.000 del PED-2098) [Datos obtenidos de los detalles de los tres pedidos solicitados para el cliente Ferretería Los Andes (ID 102)].\n\nAdvertencias / Pendientes:\n- Ninguna.",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 18748,
+    "tokens_conversacion": 30222,
+    "tokens_por_nodo": {
+     "supervisor": 5995,
+     "analista": 6963,
+     "investigador": 4608,
+     "sintesis": 1182
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Se necesitan procesar y comparar los montos provistos para responder cuál es el pedido más caro."
+     },
+     {
+      "paso": 2,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "El analista reportó que faltan datos y el investigador aún no intervino."
+     },
+     {
+      "paso": 3,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya están completos, pero el analista necesita procesar y verificar cuál es el pedido más caro según los montos obtenidos."
+     },
+     {
+      "paso": 4,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta fue respondida con datos completos y cálculos verificados por el analista."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [],
+      "ok": true
+     },
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "detalle_pedido",
+       "detalle_pedido",
+       "detalle_pedido"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 2,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "8e30acdc": {
+   "job_id": "8e30acdc-27b4-40e1-9b11-a8c2f4e49731",
+   "status": "DONE",
+   "consulta": "¿Cuántos pedidos tiene Ferretería Los Andes y cuánto suman los que no están cancelados?",
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "created_at": "2026-12-18T20:19:44.484+00:00",
+   "updated_at": "2026-12-18T20:22:09.949+00:00",
+   "started_at": "2026-12-18T20:19:44.835+00:00",
+   "finished_at": "2026-12-18T20:22:09.949+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "En respuesta a tu consulta sobre Ferretería Los Andes:\n\n* **Cantidad de pedidos:** 3 pedidos (2 entregados y 1 demorado, 0 cancelados).\n* **Suma de los pedidos que no están cancelados:** $14.500 (calculado mediante la suma de los 3 pedidos vigentes: $4.500 + $6.000 + $4.000) [Datos obtenidos del registro validado para el cliente ID: 102].",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 16740,
+    "tokens_conversacion": 16740,
+    "tokens_por_nodo": {
+     "supervisor": 3187,
+     "investigador": 7911,
+     "analista": 4955,
+     "sintesis": 687
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Necesitamos obtener los datos crudos de los pedidos del cliente desde la fuente antes de poder realizar cualquier cálculo."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya fueron obtenidos por el investigador, ahora el analista debe verificar los cálculos solicitados por el usuario."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta fue respondida de forma completa y verificada por el investigador y el analista."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "buscar_cliente",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "94cf8422": {
+   "job_id": "94cf8422-7a6c-471a-9007-662397b87383",
+   "status": "DONE",
+   "consulta": "¿Y cuál de esos pedidos es el más caro y qué porcentaje del total representa?",
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "created_at": "2026-12-18T20:22:12.424+00:00",
+   "updated_at": "2026-12-18T20:23:46.196+00:00",
+   "started_at": "2026-12-18T20:22:12.809+00:00",
+   "finished_at": "2026-12-18T20:23:46.196+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 2,
+    "respuesta": "En respuesta a tu consulta sobre los pedidos de Ferretería Los Andes:\n\n* **Pedido más caro:** PED-2033, con un monto de $6.000 (identificado mediante el análisis estadístico de los montos de los pedidos) [Datos obtenidos del registro validado para el cliente ID: 102].\n* **Porcentaje del total:** Representa el **41,38%** del total de $14.500 (calculado dividiendo $6.000 sobre $14.500 y multiplicando por 100) [Datos obtenidos del registro validado para el cliente ID: 102].",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 15305,
+    "tokens_conversacion": 32045,
+    "tokens_por_nodo": {
+     "supervisor": 3601,
+     "investigador": 3970,
+     "analista": 6871,
+     "sintesis": 863
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos específicos de los montos de cada pedido para que el analista pueda hacer el cálculo."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya están completos, por lo que ahora el analista debe realizar los cálculos requeridos por la consulta."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta fue respondida con datos completos y cálculos verificados sin contradicciones."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "validar_pedidos",
+       "estadisticas",
+       "porcentaje"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "4971e039": {
+   "job_id": "4971e039-20f0-4d3f-8153-96231622f1fe",
+   "status": "DONE",
+   "consulta": "Recordame de qué cliente estábamos hablando y cuánto sumaban sus pedidos no cancelados.",
+   "conversation_id": "c0e4f3e3-40ed-48f7-ac22-95b7cac33cf1",
+   "created_at": "2026-12-18T20:24:35.799+00:00",
+   "updated_at": "2026-12-18T20:24:53.602+00:00",
+   "started_at": "2026-12-18T20:24:36.143+00:00",
+   "finished_at": "2026-12-18T20:24:53.602+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 3,
+    "respuesta": "En respuesta a tu consulta:\n\n* **Cliente:** Ferretería Los Andes [Turno 1].\n* **Suma de los pedidos no cancelados:** $14.500 [Turno 1].",
+    "accion": null,
+    "resultado_accion": null,
+    "aprobaciones": [],
+    "advertencias": [],
+    "tokens": 1632,
+    "tokens_conversacion": 33677,
+    "tokens_por_nodo": {
+     "supervisor": 1048,
+     "sintesis": 584
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "La consulta se responde directamente con el historial de la conversación previa sin necesidad de invocar especialistas."
+     }
+    ],
+    "aportes": []
+   },
+   "interrupt": null,
+   "error": null,
+   "decision": null
+  },
+  "fb532b3a": {
+   "job_id": "fb532b3a-dbfe-4169-a6fb-606fb22da8a6",
+   "status": "DONE",
+   "consulta": "Reembolsá el pedido PED-2041 de Distribuidora Andina y decime cuánto representa de su gasto total.",
+   "conversation_id": "c4d8ec2f-c7fc-46ec-b5f1-e6760fe19d33",
+   "created_at": "2026-12-18T21:14:35.479+00:00",
+   "updated_at": "2026-12-18T21:15:43.857+00:00",
+   "started_at": "2026-12-18T21:15:39.288+00:00",
+   "finished_at": "2026-12-18T21:15:43.857+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "El pedido PED-2041 de Distribuidora Andina por un monto de $12.800 representa el **28,19%** de su gasto total histórico de $45.400 (considerando los pedidos no cancelados) [según datos de la fuente provista en JSON y cálculos del analista].\n\n*Nota:* La acción de reembolso del pedido PED-2041 por $12.800 queda pendiente de aprobación humana y el sistema la ejecutará solo si una persona la aprueba.",
+    "accion": {
+     "tipo": "reembolso",
+     "pedido_id": "PED-2041",
+     "existe": true,
+     "monto": 12800,
+     "cliente": "Distribuidora Andina",
+     "estado_pedido": "entregado"
+    },
+    "resultado_accion": {
+     "estado": "ejecutada",
+     "accion": {
+      "tipo": "reembolso",
+      "pedido_id": "PED-2041",
+      "existe": true,
+      "monto": 12800,
+      "cliente": "Distribuidora Andina",
+      "estado_pedido": "entregado"
+     },
+     "aprobado_por": "ana",
+     "fecha": "2026-12-18T21:15:41+00:00",
+     "registro": "acciones:fb532b3a-dbfe-4169-a6fb-606fb22da8a6",
+     "motivo": null
+    },
+    "aprobaciones": [
+     {
+      "turno": 1,
+      "motivo": "accion",
+      "aprobado": true,
+      "comentario": "verificado",
+      "revisor": "ana",
+      "fecha": "2026-12-18T21:15:41+00:00"
+     }
+    ],
+    "advertencias": [],
+    "tokens": 14803,
+    "tokens_conversacion": 14803,
+    "tokens_por_nodo": {
+     "supervisor": 3083,
+     "investigador": 8047,
+     "analista": 2893,
+     "sintesis": 780
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos crudos de las fuentes antes de poder realizar cualquier cálculo."
+     },
+     {
+      "paso": 2,
+      "siguiente": "analista",
+      "forzada": false,
+      "razon": "Los datos ya fueron provistos por el investigador y ahora el analista debe realizar el cálculo porcentual solicitado."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Se cumplió con la rúbrica de suficiencia por lo que se procede a finalizar."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "detalle_pedido",
+       "buscar_pedidos"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "analista",
+      "iteracion": 1,
+      "herramientas": [
+       "porcentaje"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": {
+    "motivo": "accion",
+    "mensaje": "El sistema va a reembolsar el pedido PED-2041 de Distribuidora Andina por $12.800 (estado actual: entregado). Es una acción con efectos secundarios: necesita aprobación.",
+    "accion": {
+     "tipo": "reembolso",
+     "pedido_id": "PED-2041",
+     "existe": true,
+     "monto": 12800,
+     "cliente": "Distribuidora Andina",
+     "estado_pedido": "entregado"
+    },
+    "respuesta_propuesta": "El pedido PED-2041 de Distribuidora Andina por un monto de $12.800 representa el **28,19%** de su gasto total histórico de $45.400 (considerando los pedidos no cancelados) [según datos de la fuente provista en JSON y cálculos del analista].\n\n*Nota:* La acción de reembolso del pedido PED-2041 por $12.800 queda pendiente de aprobación humana y el sistema la ejecutará solo si una persona la aprueba.",
+    "tokens": null,
+    "presupuesto": null,
+    "siguiente": null,
+    "instruccion": null
+   },
+   "error": null,
+   "decision": {
+    "aprobado": true,
+    "comentario": "verificado",
+    "revisor": "ana"
+   }
+  },
+  "d6b0d86d": {
+   "job_id": "d6b0d86d-cb7e-447a-a11e-57fa32edccd4",
+   "status": "DONE",
+   "consulta": "Reembolsá el pedido PED-2041 de Distribuidora Andina",
+   "conversation_id": "7b9772d8-b512-4951-99e6-276e437addb2",
+   "created_at": "2026-12-18T20:39:46.089+00:00",
+   "updated_at": "2026-12-18T20:42:20.903+00:00",
+   "started_at": "2026-12-18T20:42:16.315+00:00",
+   "finished_at": "2026-12-18T20:42:20.903+00:00",
+   "progreso": "terminado",
+   "result": {
+    "turno": 1,
+    "respuesta": "* No se pudo procesar el reembolso del pedido PED-2041 para el cliente Distribuidora Andina por un total de $12.800.\n* **Advertencias y estado sin resolver:** No se encontraron procedimientos de reembolso ni de devoluciones comerciales en la documentación técnica ni operativa de la plataforma (runbooks y manual técnico de Atlas). La búsqueda abarcó incidencias, seguridad, gestión y procedimientos operativos, pero no contiene registros sobre políticas comerciales de reembolso para pedidos entregados [Manual técnico y runbooks de Atlas].",
+    "accion": {
+     "tipo": "reembolso",
+     "pedido_id": "PED-2041",
+     "existe": true,
+     "monto": 12800,
+     "cliente": "Distribuidora Andina",
+     "estado_pedido": "entregado"
+    },
+    "resultado_accion": {
+     "estado": "ejecutada",
+     "accion": {
+      "tipo": "reembolso",
+      "pedido_id": "PED-2041",
+      "existe": true,
+      "monto": 12800,
+      "cliente": "Distribuidora Andina",
+      "estado_pedido": "entregado"
+     },
+     "aprobado_por": "prueba-ui",
+     "fecha": "2026-12-18T20:42:18+00:00",
+     "registro": "acciones:d6b0d86d-cb7e-447a-a11e-57fa32edccd4",
+     "motivo": null
+    },
+    "aprobaciones": [
+     {
+      "turno": 1,
+      "motivo": "accion",
+      "aprobado": true,
+      "comentario": "",
+      "revisor": "prueba-ui",
+      "fecha": "2026-12-18T20:42:18+00:00"
+     }
+    ],
+    "advertencias": [],
+    "tokens": 21830,
+    "tokens_conversacion": 21830,
+    "tokens_por_nodo": {
+     "supervisor": 3084,
+     "investigador": 18180,
+     "sintesis": 566
+    },
+    "decisiones": [
+     {
+      "paso": 1,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "Se necesitan los datos concretos del pedido para evaluar la solicitud de reembolso."
+     },
+     {
+      "paso": 2,
+      "siguiente": "investigador",
+      "forzada": false,
+      "razon": "El investigador debe ubicar las políticas de reembolso faltantes en la documentación para poder avanzar."
+     },
+     {
+      "paso": 3,
+      "siguiente": "sintesis",
+      "forzada": false,
+      "razon": "Los datos están completos y no se requieren cálculos ya que no hay procedimientos de reembolso documentados."
+     }
+    ],
+    "aportes": [
+     {
+      "agente": "investigador",
+      "iteracion": 1,
+      "herramientas": [
+       "buscar_cliente",
+       "detalle_pedido",
+       "consultar_runbook",
+       "buscar_manual",
+       "buscar_manual"
+      ],
+      "ok": true
+     },
+     {
+      "agente": "investigador",
+      "iteracion": 2,
+      "herramientas": [
+       "buscar_manual"
+      ],
+      "ok": true
+     }
+    ]
+   },
+   "interrupt": {
+    "motivo": "accion",
+    "mensaje": "El sistema va a reembolsar el pedido PED-2041 de Distribuidora Andina por $12.800 (estado actual: entregado). Es una acción con efectos secundarios: necesita aprobación.",
+    "accion": {
+     "tipo": "reembolso",
+     "pedido_id": "PED-2041",
+     "existe": true,
+     "monto": 12800,
+     "cliente": "Distribuidora Andina",
+     "estado_pedido": "entregado"
+    },
+    "respuesta_propuesta": "* No se pudo procesar el reembolso del pedido PED-2041 para el cliente Distribuidora Andina por un total de $12.800.\n* **Advertencias y estado sin resolver:** No se encontraron procedimientos de reembolso ni de devoluciones comerciales en la documentación técnica ni operativa de la plataforma (runbooks y manual técnico de Atlas). La búsqueda abarcó incidencias, seguridad, gestión y procedimientos operativos, pero no contiene registros sobre políticas comerciales de reembolso para pedidos entregados [Manual técnico y runbooks de Atlas].",
+    "tokens": null,
+    "presupuesto": null,
+    "siguiente": null,
+    "instruccion": null
+   },
+   "error": null,
+   "decision": {
+    "aprobado": true,
+    "comentario": "",
+    "revisor": "prueba-ui"
+   }
+  }
+ }
+}

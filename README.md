@@ -8,6 +8,11 @@ investiga, calcula y responde sobre los datos de la empresa, y pide permiso ante
 > punta a punta con OpenTelemetry. Proyecto final "Sistema Intelligence de grado de producción" del
 > curso AI Engineering de Coderhouse.
 
+**Demo en vivo:** https://atlas-intelligence-omega.vercel.app: la interfaz real servida como sitio estático.
+No tiene modelo conectado: reproduce, con los mismos estados que un job de verdad, turnos reales que el sistema
+resolvió (búsqueda en el manual, delegación entre agentes, memoria de 3 turnos y reembolso con aprobación
+humana). Se arma con `python demo/construir.py` (ver [`demo/`](demo/)).
+
 **Arquitectura en un párrafo.** Una API **FastAPI** totalmente asíncrona recibe mensajes de una
 conversación y los encola en **Redis**. Cada mensaje es un *turno*: un worker lo ejecuta sobre un
 **grafo de LangGraph**. En ese grafo, un **Supervisor** (LLM con salida estructurada) delega en dos

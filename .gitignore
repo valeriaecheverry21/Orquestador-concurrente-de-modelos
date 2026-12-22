@@ -12,3 +12,4 @@ phoenix_data/
 *.egg-info/
 .pytest_cache/
 build/
+demo/atlas-intelligence/
